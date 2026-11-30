@@ -1,13 +1,7 @@
 import statistics
-from pathlib import Path
 
-from app.chunking import ADMONITION_CLOSE_RE, ADMONITION_OPEN_RE, INCLUDE_RE, clean, chunk
+from app.chunking import ADMONITION_CLOSE_RE, ADMONITION_OPEN_RE, INCLUDE_RE, clean, chunk, extract_title
 from app.config import DOCS_DIR, EXCLUDED_DOCS
-
-
-def title_from_path(rel: str) -> str:
-    # placeholder: real title derivation belongs to the ingestion step
-    return Path(rel).stem.replace("-", " ").replace("_", " ").title()
 
 
 def has_leftover_marker(cleaned: str) -> bool:
@@ -29,7 +23,7 @@ def main():
         if has_leftover_marker(cleaned):
             leftover_files += 1
             print(f"LEFTOVER MARKER: {rel}")
-        chunks = chunk(cleaned, title_from_path(rel))
+        chunks = chunk(cleaned, extract_title(cleaned, rel))
         for heading, c in chunks:
             if len(c) > 2000:
                 print(f"OVER LIMIT ({len(c)} chars): {rel}")

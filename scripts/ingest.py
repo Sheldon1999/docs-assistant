@@ -1,11 +1,10 @@
 import hashlib
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 
 from openai import OpenAI
 
-from app.chunking import chunk, clean
+from app.chunking import PIPELINE_VERSION, chunk, clean, extract_title
 from app.config import DOCS_DIR, EXCLUDED_DOCS, settings
 from app.database import SessionLocal
 from app.models import Chunk, Document
@@ -13,11 +12,6 @@ from app.models import Chunk, Document
 BATCH_SIZE = 32
 
 client = OpenAI(base_url=settings.embedding_base_url, api_key="ollama")
-
-
-def title_from_path(rel: str) -> str:
-    # same placeholder as scripts/check_chunks.py
-    return Path(rel).stem.replace("-", " ").replace("_", " ").title()
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -75,7 +69,8 @@ def main():
             seen += 1
 
             cleaned = clean(path.read_text(), path)
-            content_sha256 = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
+            fingerprint = f"pipeline-v{PIPELINE_VERSION}\n{cleaned}"
+            content_sha256 = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
             document = db.query(Document).filter(Document.path == rel).first()
 
             if document is not None and is_up_to_date(db, document, content_sha256):
@@ -83,7 +78,7 @@ def main():
                 continue
 
             changed += 1
-            title = title_from_path(rel)
+            title = extract_title(cleaned, rel)
             chunks = chunk(cleaned, title)
             chunks_embedded += ingest_document(db, document, rel, title, content_sha256, chunks)
     finally:

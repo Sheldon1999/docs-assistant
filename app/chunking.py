@@ -11,6 +11,24 @@ HEADING_RE = re.compile(r'^(#{1,6})\s+(.*\S)\s*$')
 
 CHUNK_CHAR_LIMIT = 2000
 
+# Bump whenever clean()/chunk()/title logic changes. Ingestion hashes it together with
+# the document text; without it, a chunking change leaves every old chunk in place
+# because the source markdown itself didn't change.
+PIPELINE_VERSION = 2
+
+
+def extract_title(cleaned: str, rel_path: str) -> str:
+    """The page's H1 (what readers and citations should show); path-derived fallback."""
+    in_fence = False
+    for line in cleaned.splitlines():
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        m = None if in_fence else HEADING_RE.match(line)
+        if m and len(m.group(1)) == 1:
+            return m.group(2)
+    return Path(rel_path).stem.replace("-", " ").replace("_", " ").title()
+
 
 def clean(md_text: str, md_path: Path) -> str:
     out_lines = []
