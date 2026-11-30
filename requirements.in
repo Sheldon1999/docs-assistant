@@ -1,0 +1,7 @@
+sqlalchemy>=2
+psycopg[binary]
+alembic
+pydantic-settings
+openai>=3
+pgvector
+pytest

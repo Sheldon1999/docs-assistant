@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: docs_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: docs
+    ports:
+      - "5433:5432"
+    volumes:
+      - docs_pgdata:/var/lib/postgresql/data
+
+volumes:
+  docs_pgdata:
