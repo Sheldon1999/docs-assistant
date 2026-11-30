@@ -171,5 +171,5 @@ def chunk(cleaned: str, title: str) -> list[str]:
             continue
         budget = CHUNK_CHAR_LIMIT - len(prefix)
         for piece in _pack(body, budget):
-            chunks.append(prefix + piece)
+            chunks.append((path, prefix + piece))
     return chunks

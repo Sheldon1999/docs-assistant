@@ -1,0 +1,22 @@
+[
+  {"question": "how do I make a parameter optional", "path": "tutorial/query-params.md"},
+  {"question": "how do I run code after sending the response to the client", "path":
+"tutorial/background-tasks.md"},
+  {"question": "how do I run setup code once when my app starts and cleanup when it stops", "path":
+"advanced/events.md"},
+  {"question": "how do I share a dependency's result across other dependencies that need it in the same request", "path": "tutorial/dependencies/sub-dependencies.md"},
+  {"question": "how do I return a different HTTP status code depending on what happened inside my function",
+"path": "advanced/response-change-status-code.md"},
+  {"question": "how do I let a frontend running on a different domain call my API from the browser", "path":
+"tutorial/cors.md"},
+  {"question": "how do I group several related request headers into one reusable model", "path":
+"tutorial/header-param-models.md"},
+  {"question": "how do I group several related cookies into one reusable model", "path":
+"tutorial/cookie-param-models.md"},
+  {"question": "how do I control which fields get sent back to the client without changing what my function returns", "path": "tutorial/response-model.md"},
+  {"question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix", "path": "advanced/behind-a-proxy.md"},
+  {"question": "how do I swap in a fake version of a dependency only during my tests", "path":
+"advanced/testing-dependencies.md"},
+  {"question": "how do I push live text updates to the browser without the client needing to poll", "path":
+"tutorial/server-sent-events.md"}
+]

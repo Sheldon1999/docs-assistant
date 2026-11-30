@@ -30,10 +30,10 @@ def main():
             leftover_files += 1
             print(f"LEFTOVER MARKER: {rel}")
         chunks = chunk(cleaned, title_from_path(rel))
-        for c in chunks:
+        for heading, c in chunks:
             if len(c) > 2000:
                 print(f"OVER LIMIT ({len(c)} chars): {rel}")
-        all_chunks.extend(chunks)
+        all_chunks.extend(c for _,c in chunks)
         if rel == "tutorial/query-params.md":
             sample = chunks
 
@@ -45,7 +45,7 @@ def main():
     print(f"files with leftover markers: {leftover_files}")
 
     print("\n--- sample chunk from tutorial/query-params.md ---")
-    for c in sample:
+    for heading, c in sample:
         if "fake_items_db" in c:
             print(c)
             break
