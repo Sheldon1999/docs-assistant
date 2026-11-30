@@ -13,5 +13,6 @@ fi
 mkdir -p corpus
 git clone --filter=blob:none --no-checkout --sparse "$REPO_URL" "$DEST"
 cd "$DEST"
-git sparse-checkout set docs/en/docs docs_src
+# fastapi/openapi: how-to/configure-swagger-ui.md includes ../../fastapi/openapi/docs.py
+git sparse-checkout set docs/en/docs docs_src fastapi/openapi
 git checkout "$PIN_SHA"
