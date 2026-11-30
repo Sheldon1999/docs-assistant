@@ -1,5 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Column, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.sqltypes import TIMESTAMP
 from sqlalchemy.orm import relationship
@@ -16,8 +16,16 @@ class Document(Base):
 
 class Chunk(Base):
     __tablename__ = "chunks"
-    __tableargs__ = (
+    __table_args__ = (
         UniqueConstraint("document_id", "position", name="uq_chunks_document_position"),
+        # Declared here so autogenerate knows it exists — otherwise it "fixes" the drift
+        # by dropping it, and every search silently falls back to a full scan.
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
 
     id = Column(Integer, primary_key=True, nullable=False)
@@ -26,6 +34,6 @@ class Chunk(Base):
     heading = Column(String, nullable=False)
     text = Column(Text, nullable=False)
     char_count = Column(Integer, nullable=False)
-    embedding = Column(Vector(768), nullable=False)
-    embedding_model = Column(String, nullable=False)
+    embedding = Column(Vector(768), nullable=True)
+    embedding_model = Column(String, nullable=True)
     document = relationship("Document")
