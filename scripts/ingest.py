@@ -59,7 +59,8 @@ def ingest_document(db, document, rel, title, content_sha256, chunks) -> int:
 
 def main():
     started = time.perf_counter()
-    seen = changed = skipped = chunks_embedded = 0
+    seen = changed = skipped = chunks_embedded = removed = 0
+    seen_paths = []
     db = SessionLocal()
     try:
         for path in sorted(DOCS_DIR.rglob("*.md")):
@@ -67,6 +68,7 @@ def main():
             if rel in EXCLUDED_DOCS:
                 continue
             seen += 1
+            seen_paths.append(rel)
 
             cleaned = clean(path.read_text(), path)
             fingerprint = f"pipeline-v{PIPELINE_VERSION}\n{cleaned}"
@@ -81,6 +83,8 @@ def main():
             title = extract_title(cleaned, rel)
             chunks = chunk(cleaned, title)
             chunks_embedded += ingest_document(db, document, rel, title, content_sha256, chunks)
+        removed = db.query(Document).filter(~Document.path.in_(seen_paths)).delete(synchronize_session=False)
+        db.commit()
     finally:
         db.close()
 
@@ -88,6 +92,7 @@ def main():
     print(f"documents seen: {seen}")
     print(f"documents changed: {changed}")
     print(f"documents skipped: {skipped}")
+    print(f"document removed: {removed}")
     print(f"chunks embedded: {chunks_embedded}")
     print(f"total time: {elapsed:.1f}s")
 
