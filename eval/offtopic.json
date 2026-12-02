@@ -1,0 +1,16 @@
+[
+  {"question": "how do I deploy a Django app", "difficulty": "close"},
+  {"question": "what is a Flask blueprint", "difficulty": "close"},
+  {"question": "how do I add middleware in Express.js", "difficulty": "close"},
+  {"question": "how do I connect a Flask app to a Postgres database", "difficulty":
+"close"},
+  {"question": "how do I write a pytest fixture for a Django test", "difficulty": "close"},
+  {"question": "how do I set up JWT authentication in a Node.js API", "difficulty":
+"close"},
+  {"question": "recommend a pasta recipe", "difficulty": "clear"},
+  {"question": "what's the weather forecast for tomorrow", "difficulty": "clear"},
+  {"question": "who won the 2018 FIFA World Cup", "difficulty": "clear"},
+  {"question": "how do I change a flat tire on my car", "difficulty": "clear"},
+  {"question": "write a haiku about the ocean", "difficulty": "clear"},
+  {"question": "what is the capital of Australia", "difficulty": "clear"}
+]
