@@ -1,4 +1,5 @@
 import hashlib
+import sys
 import time
 from datetime import datetime, timezone
 
@@ -57,7 +58,13 @@ def ingest_document(db, document, rel, title, content_sha256, chunks) -> int:
     return len(chunks)
 
 
+# Deleting more than this share of the index in one run almost always means the corpus
+# path is wrong or a fetch failed, not that the docs really shrank.
+MAX_REMOVE_FRACTION = 0.2
+
+
 def main():
+    allow_mass_delete = "--allow-mass-delete" in sys.argv
     started = time.perf_counter()
     seen = changed = skipped = chunks_embedded = removed = 0
     seen_paths = []
@@ -83,7 +90,15 @@ def main():
             title = extract_title(cleaned, rel)
             chunks = chunk(cleaned, title)
             chunks_embedded += ingest_document(db, document, rel, title, content_sha256, chunks)
-        removed = db.query(Document).filter(~Document.path.in_(seen_paths)).delete(synchronize_session=False)
+        stale = db.query(Document).filter(~Document.path.in_(seen_paths))
+        to_remove, total = stale.count(), db.query(Document).count()
+        if to_remove and seen == 0:
+            raise SystemExit(f"found 0 documents in {DOCS_DIR}: refusing to delete all {total} indexed documents")
+        if to_remove > max(5, MAX_REMOVE_FRACTION * total) and not allow_mass_delete:
+            raise SystemExit(
+                f"would remove {to_remove}/{total} documents: refusing (pass --allow-mass-delete if intended)"
+            )
+        removed = stale.delete(synchronize_session=False)
         db.commit()
     finally:
         db.close()
@@ -92,7 +107,7 @@ def main():
     print(f"documents seen: {seen}")
     print(f"documents changed: {changed}")
     print(f"documents skipped: {skipped}")
-    print(f"document removed: {removed}")
+    print(f"documents removed: {removed}")
     print(f"chunks embedded: {chunks_embedded}")
     print(f"total time: {elapsed:.1f}s")
 
