@@ -29,7 +29,7 @@ def evaluate(k: int = 5):
 def main():
     rows, hit_1, hit_5, n = evaluate()
     for question, expected, got, h1, h5 in rows:
-        print(f"[{'✓' if h1 else '✗'}/{'✓' if h5 else '✗'}] {question!r} -> expected{expected}, got {got}")
+        print(f"[{'✓' if h1 else '✗'}/{'✓' if h5 else '✗'}] {question!r} -> expected {expected}, got {got}")
     print(f"\nhit@1: {hit_1}/{n} ({hit_1 / n:.0%})")
     print(f"hit@5: {hit_5}/{n} ({hit_5 / n:.0%})")
 

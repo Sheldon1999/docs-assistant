@@ -66,3 +66,30 @@ worst-case number from a question set deliberately built to be hard
 (Week 7's lesson); real traffic skewed toward easier/more specific questions
 should reject far less. Not re-measured on easier questions — flagging
 that gap rather than claiming a number I don't have.
+
+## Two gates, measured end to end (review, 2026-12-02)
+
+The threshold above was set as if similarity were the only guard. It isn't:
+after retrieval, the model must set `answerable: false` when the passages
+don't answer the question. A Django question retrieves FastAPI passages, and
+the model notices. So the threshold only needs to drop *clearly* unrelated
+questions (saving model calls); the model handles the close ones.
+
+`python -m scripts.eval_ask` — all 24 questions through the real `POST /ask`:
+
+| `SEARCH_THRESHOLD` | Real answered (citing expected page) | Off-topic answered | Model calls | Time |
+|---|---|---|---|---|
+| 0.5942 | 5/12 (5/12) | 0/12 | 5/24 | 78 s |
+| **0.40** | **11/12 (11/12)** | **0/12** | 19/24 | 388 s |
+
+At 0.40 the model declined all 7 close off-topic questions (Django, Flask,
+Express, Node/JWT at 0.594, pasta at 0.426); a separate run of the 6
+framework questions also gave 6/6 declined. The one real question not
+answered ("run code after sending the response") was declined by the model
+because retrieval never returned `tutorial/background-tasks.md` (the Week 8
+miss) — the right outcome for that retrieval.
+
+**Chosen: `SEARCH_THRESHOLD=0.40`** — below every real question (min 0.428),
+above the clearly unrelated ones (max 0.284 except pasta 0.426, which the
+model declines). Model decisions vary between runs; 2 runs is evidence, not
+proof — Week 12 should repeat this with more questions.
