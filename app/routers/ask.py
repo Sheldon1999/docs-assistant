@@ -28,7 +28,10 @@ class AskResponse(BaseModel):
 
 @router.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, db: Session = Depends(get_db)):
-    chunks = retrieve(db, request.question)
+    # The search step calls the embedding model too: a model outage there must be a
+    # 503 like the chat call, not a 500. Database errors still propagate unchanged.
+    with upstream_errors():
+        chunks = retrieve(db, request.question)
     top_score = chunks[0].similarity if chunks else 0.0
 
     if not chunks or top_score < settings.search_threshold:
