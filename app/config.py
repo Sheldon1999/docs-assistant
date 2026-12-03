@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     llm_api_key: str
     llm_model: str
     llm_timeout: int = 120  # gpt-oss:20b on Ollama takes 5-17 s per answer; 10 s would time out
+    api_key: str
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent / ".env")
 
 settings = Settings()

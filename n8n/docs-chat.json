@@ -1,0 +1,111 @@
+{
+  "name": "docs-chat",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/ask",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"question\": \"{{ $json.chatInput }}\" }",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        -48
+      ],
+      "id": "f2e077d4-7ea8-4e63-b60c-e707234ca918",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4KgJ7LY5cri0z26F",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -336,
+        -48
+      ],
+      "id": "1ec73eb4-9542-4e3a-ae75-569079c0a20a",
+      "name": "When chat message received",
+      "webhookId": "1c136f6f-6a39-4b47-8c33-dc400d5ba35f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst statusCode = item.statusCode;\nconst response = item.body ?? item;\n\nlet text;\nif (statusCode === 422) {\n  text = \"That question is too long or invalid — please ask something shorter.\";\n} else if (statusCode === 401) {\n  text = \"Sorry, there's a configuration problem reaching the docs assistant.\";\n} else if (statusCode && statusCode >= 500) {\n  text = \"Sorry, the docs assistant is temporarily unavailable. Please try again shortly.\";\n} else if (response.found) {\n  const sources = response.citations\n    .map(c => `- [${c.title} > ${c.heading}](${c.url})`)\n    .join(\"\\n\");\n  text = `${response.answer}\\n\\nSources:\\n${sources}`;\n} else {\n  text = \"I couldn't find that in the documentation.\";\n}\n\nreturn [{ json: { output: text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "8b9c1324-a8e2-4a1e-9054-227c6e493e40",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ca379bfa-3d1e-40c3-b360-cc392a50608b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c0e78ad7fb6c272c0f2cbf610bda41a6c0b58b5d4ef98eac2d3767f1af732f82"
+  },
+  "nodeGroups": [],
+  "id": "0tXsh1g8m4WUG0Ya",
+  "tags": []
+}

@@ -7,8 +7,9 @@ from app.config import settings
 from app.database import get_db
 from app.llm_errors import upstream_errors
 from app.retrieval import retrieve
+from app.auth import require_api_key
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_api_key)])
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
