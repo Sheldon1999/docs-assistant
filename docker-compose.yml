@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: password123
       POSTGRES_DB: docs
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"  # this machine only: the password is a dev default
     volumes:
       - docs_pgdata:/var/lib/postgresql/data
   
@@ -15,10 +15,12 @@ services:
     image: docker.n8n.io/n8nio/n8n:2.50.6
     container_name: docs_n8n
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"  # this machine only
     environment:
       GENERIC_TIMEZONE: Asia/Kolkata
-      NODES_EXCLUDE: "[]"
+      # n8n blocks executeCommand and localFileTrigger by default; this list REPLACES
+      # that default. Unblock only the file trigger, keep shell commands blocked.
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand"]'
     volumes:
       - n8n_data:/home/node/.n8n
       - ./corpus/fastapi/docs/en/docs:/data/docs:ro
