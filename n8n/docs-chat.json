@@ -9,7 +9,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{ \"question\": \"{{ $json.chatInput }}\" }",
+        "jsonBody": "={{ JSON.stringify({ question: $json.chatInput }) }}",
         "options": {
           "response": {
             "response": {
