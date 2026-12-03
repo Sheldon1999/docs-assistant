@@ -4,15 +4,37 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from openai import OpenAI
+from sqlalchemy import Connection, text
 
 from app.chunking import PIPELINE_VERSION, chunk, clean, extract_title
 from app.config import DOCS_DIR, EXCLUDED_DOCS, settings
-from app.database import SessionLocal
+from app.database import SessionLocal, engine
 from app.models import Chunk, Document
 
 BATCH_SIZE = 32
 
 client = OpenAI(base_url=settings.embedding_base_url, api_key="ollama")
+
+# One sync at a time across ALL entry points (API, CLI, n8n): two concurrent runs
+# would delete and re-insert the same documents' chunks under each other.
+REINDEX_LOCK_ID = 727001
+
+
+def try_acquire_reindex_lock() -> Connection | None:
+    """A connection holding the session-level advisory lock, or None if another run has it.
+    The lock belongs to this connection: release it with the same one."""
+    conn = engine.connect()
+    if conn.execute(text("SELECT pg_try_advisory_lock(:id)"), {"id": REINDEX_LOCK_ID}).scalar():
+        return conn
+    conn.close()
+    return None
+
+
+def release_reindex_lock(conn: Connection) -> None:
+    try:
+        conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": REINDEX_LOCK_ID})
+    finally:
+        conn.close()
 
 @dataclass
 class SyncStats:
