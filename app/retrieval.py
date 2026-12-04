@@ -1,6 +1,5 @@
 import functools
 
-from sentence_transformers import CrossEncoder
 from dataclasses import dataclass
 
 from openai import OpenAI
@@ -94,6 +93,10 @@ def hybrid_search(db: Session, question: str, k: int = 5, vector_results: list[R
 
 @functools.lru_cache(maxsize=1)
 def _reranker():
+    # Imported here, not at module top: sentence-transformers pulls in PyTorch
+    # (import: ~2.5 s, +~360 MB RSS per process), which the default vector mode never uses.
+    from sentence_transformers import CrossEncoder
+
     return CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
 
 def rerank(question: str, candidates: list[RetrievedChunk], top_k: int = 5) -> list[RetrievedChunk]:
