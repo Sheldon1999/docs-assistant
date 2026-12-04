@@ -29,6 +29,14 @@ The one real question not answered was declined because search didn't
 return the page that answers it — declining was the correct outcome for that
 search. Details, including every miss: [`eval/results.md`](eval/results.md).
 
+**Search mode.** Hybrid search (Postgres full-text + vector, merged with
+reciprocal rank fusion) and a cross-encoder reranker are built in
+(`RETRIEVAL_MODE`) and were measured against plain vector search on 18
+questions, 6 of them bare identifiers like `GZipMiddleware`. Neither found
+more correct pages in the top 5, and reranking made each search 6× slower
+(~205 ms vs ~34 ms), so vector search is the default. Re-run
+`scripts/eval_search.py` on a new corpus: the result depends on the documents.
+
 ## How it stays honest
 
 ```
