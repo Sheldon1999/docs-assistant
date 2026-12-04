@@ -13,8 +13,9 @@ class Settings(BaseSettings):
     llm_api_key: str
     llm_model: str
     llm_timeout: int = 120  # gpt-oss:20b on Ollama takes 5-17 s per answer; 10 s would time out
+    # vector won on the Week 11 eval (eval/results.md); the others stay for comparison.
     retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "vector"
-        # An empty key would let an empty X-API-Key header through compare_digest("", "").
+    # An empty key would let an empty X-API-Key header through compare_digest("", "").
     api_key: str = Field(min_length=16)
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent / ".env")
 

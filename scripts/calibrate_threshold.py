@@ -11,8 +11,8 @@ OFFTOPIC_PATH = Path(__file__).resolve().parent.parent / "eval" / "offtopic.json
 def top1_scores(db, items, group):
     rows = []
     for item in items:
-        results = retrieve(db, item["question"], k=1)
-        score = results[0].similarity if results else 0.0
+        # The gate compares the best *vector* similarity, whatever RETRIEVAL_MODE is.
+        score = retrieve(db, item["question"], k=1).top_similarity
         rows.append({
             "question": item["question"],
             "group": group,
