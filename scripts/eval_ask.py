@@ -27,13 +27,13 @@ def main():
     print(f"SEARCH_THRESHOLD={settings.search_threshold}\n")
     for group, items in (("real", real), ("offtopic", offtopic)):
         for item in items:
-            body = client.post("/ask", json={"question": item["question"]}).json()
+            body = client.post("/ask", json={"question": item["question"]}, headers={"X-API-Key": settings.api_key}).json()
             reached_model = body["top_score"] >= settings.search_threshold
             model_calls += reached_model
             paths = [c["path"] for c in body["citations"]]
             if group == "real":
                 answered += body["found"]
-                cited_expected += item["path"] in paths
+                cited_expected += any(p in paths for p in item["paths"])
             else:
                 leaked += body["found"]
             gate = "model" if reached_model else "search"

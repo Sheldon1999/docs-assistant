@@ -1,22 +1,32 @@
 [
-  {"question": "how do I make a parameter optional", "path": "tutorial/query-params.md"},
-  {"question": "how do I run code after sending the response to the client", "path":
-"tutorial/background-tasks.md"},
-  {"question": "how do I run setup code once when my app starts and cleanup when it stops", "path":
-"advanced/events.md"},
-  {"question": "how do I share a dependency's result across other dependencies that need it in the same request", "path": "tutorial/dependencies/sub-dependencies.md"},
-  {"question": "how do I return a different HTTP status code depending on what happened inside my function",
-"path": "advanced/response-change-status-code.md"},
-  {"question": "how do I let a frontend running on a different domain call my API from the browser", "path":
-"tutorial/cors.md"},
-  {"question": "how do I group several related request headers into one reusable model", "path":
-"tutorial/header-param-models.md"},
-  {"question": "how do I group several related cookies into one reusable model", "path":
-"tutorial/cookie-param-models.md"},
-  {"question": "how do I control which fields get sent back to the client without changing what my function returns", "path": "tutorial/response-model.md"},
-  {"question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix", "path": "advanced/behind-a-proxy.md"},
-  {"question": "how do I swap in a fake version of a dependency only during my tests", "path":
-"advanced/testing-dependencies.md"},
-  {"question": "how do I push live text updates to the browser without the client needing to poll", "path":
-"tutorial/server-sent-events.md"}
+  {"question": "how do I make a parameter optional", "paths": ["tutorial/query-params.md"], "kind": "meaning"},
+  {"question": "how do I run code after sending the response to the client", "paths": ["tutorial/background-tasks.md"], "kind":
+"meaning"},
+  {"question": "how do I run setup code once when my app starts and cleanup when it stops", "paths": ["advanced/events.md"], "kind":
+"meaning"},
+  {"question": "how do I share a dependency's result across other dependencies that need it in the same request", "paths":
+["tutorial/dependencies/sub-dependencies.md"], "kind": "meaning"},
+  {"question": "how do I return a different HTTP status code depending on what happened inside my function", "paths":
+["advanced/response-change-status-code.md"], "kind": "meaning"},
+  {"question": "how do I let a frontend running on a different domain call my API from the browser", "paths": ["tutorial/cors.md"],
+"kind": "meaning"},
+  {"question": "how do I group several related request headers into one reusable model", "paths":
+["tutorial/header-param-models.md"], "kind": "meaning"},
+  {"question": "how do I group several related cookies into one reusable model", "paths": ["tutorial/cookie-param-models.md"],
+"kind": "meaning"},
+  {"question": "how do I control which fields get sent back to the client without changing what my function returns", "paths":
+["tutorial/response-model.md"], "kind": "meaning"},
+  {"question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix", "paths":
+["advanced/behind-a-proxy.md"], "kind": "meaning"},
+  {"question": "how do I swap in a fake version of a dependency only during my tests", "paths":
+["advanced/testing-dependencies.md"], "kind": "meaning"},
+  {"question": "how do I push live text updates to the browser without the client needing to poll", "paths":
+["tutorial/server-sent-events.md"], "kind": "meaning"},
+  {"question": "OAuth2PasswordRequestForm", "paths": ["tutorial/security/simple-oauth2.md", "reference/security/index.md"], "kind":
+"exact"},
+  {"question": "GZipMiddleware", "paths": ["advanced/middleware.md", "reference/middleware.md"], "kind": "exact"},
+  {"question": "HTTP_418_IM_A_TEAPOT", "paths": ["reference/status.md"], "kind": "exact"},
+  {"question": "UploadFile", "paths": ["tutorial/request-files.md", "reference/uploadfile.md"], "kind": "exact"},
+  {"question": "BackgroundTasks", "paths": ["tutorial/background-tasks.md", "reference/background.md"], "kind": "exact"},
+  {"question": "jsonable_encoder", "paths": ["tutorial/encoder.md", "reference/encoders.md"], "kind": "exact"}
 ]

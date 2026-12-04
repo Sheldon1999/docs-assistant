@@ -10,12 +10,12 @@ def main():
         raise SystemExit(1)
     db = SessionLocal()
     try:
-        results = retrieve(db, sys.argv[1])
+        retrieval = retrieve(db, sys.argv[1])
     except ValueError as e:
         raise SystemExit(f"error: {e}")
     finally:
         db.close()
-    for r in results:
+    for r in retrieval.chunks:
         print(f"{r.similarity:.4f}  {r.path}  | {r.heading}")
 
 

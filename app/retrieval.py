@@ -22,6 +22,11 @@ class RetrievedChunk:
     text: str
     similarity: float
 
+@dataclass
+class RetrievalResult:
+    chunks: list[RetrievedChunk]
+    top_similarity: float
+
 def embed_query(question: str) -> list[float]:
     resp = client.embeddings.create(model=settings.embedding_model, input=[question])
     return resp.data[0].embedding
@@ -66,8 +71,9 @@ def keyword_search(db: Session, question: str, k: int = 20) -> list[RetrievedChu
 RRF_K = 60
 CANDIDATE_POOL = 20
 
-def hybrid_search(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
-    vector_results = vector_search(db, question, k=CANDIDATE_POOL)
+def hybrid_search(db: Session, question: str, k: int = 5, vector_results: list[RetrievedChunk] | None = None) -> list[RetrievedChunk]:
+    if vector_results is None:
+        vector_results = vector_search(db, question, k=CANDIDATE_POOL)
     keyword_results = keyword_search(db, question, k=CANDIDATE_POOL)
 
     scores: dict[int, float] = {}
@@ -96,15 +102,21 @@ def rerank(question: str, candidates: list[RetrievedChunk], top_k: int = 5) -> l
     results = _reranker().rank(question, [c.text for c in candidates], top_k=top_k)
     return [candidates[r["corpus_id"]] for r in results]
 
-def retrieve(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
+def retrieve(db: Session, question: str, k: int = 5) -> RetrievalResult:
+    vector_results = vector_search(db, question, k=CANDIDATE_POOL)
+    top_similarity = vector_results[0].similarity if vector_results else 0.0
+
     mode = settings.retrieval_mode
     if mode == "vector":
-        return vector_search(db, question, k=k)
-    if mode == "keyword":
-        return keyword_search(db, question, k=k)
-    if mode == "hybrid":
-        return hybrid_search(db, question, k=k)
-    if mode == "hybrid_rerank":
-        candidates = hybrid_search(db, question, k=CANDIDATE_POOL)
-        return rerank(question, candidates, top_k=k)
-    raise ValueError(f"unknown RETRIEVAL_MODE: {mode!r}")
+        chunks = vector_results[:k]
+    elif mode == "keyword":
+        chunks = keyword_search(db, question, k=k)
+    elif mode == "hybrid":
+        chunks = hybrid_search(db, question, k=k, vector_results=vector_results)
+    elif mode == "hybrid_rerank":
+        candidates = hybrid_search(db, question, k=CANDIDATE_POOL, vector_results=vector_results)
+        chunks = rerank(question, candidates, top_k=k)
+    else:
+        raise ValueError(f"unknown RETRIEVAL_MODE: {mode!r}")
+
+    return RetrievalResult(chunks=chunks, top_similarity=top_similarity)

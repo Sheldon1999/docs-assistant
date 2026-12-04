@@ -32,14 +32,14 @@ def ask(request: AskRequest, db: Session = Depends(get_db)):
     # The search step calls the embedding model too: a model outage there must be a
     # 503 like the chat call, not a 500. Database errors still propagate unchanged.
     with upstream_errors():
-        chunks = retrieve(db, request.question)
-    top_score = chunks[0].similarity if chunks else 0.0
+        retrieval = retrieve(db, request.question)
+    top_score = retrieval.top_similarity
 
-    if not chunks or top_score < settings.search_threshold:
+    if not retrieval.chunks or top_score < settings.search_threshold:
         return AskResponse(found=False, answer=None, citations=[], top_score=top_score)
 
     with upstream_errors():
-        result = answer_question(request.question, chunks)
+        result = answer_question(request.question, retrieval.chunks)
 
     if not result.answerable:
         return AskResponse(found=False, answer=None, citations=[], top_score=top_score)
