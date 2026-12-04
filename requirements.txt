@@ -37,21 +37,34 @@ charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via
+    #   huggingface-hub
     #   instructor
     #   uvicorn
+cloudpickle==3.1.3
+    # via joblib
 docstring-parser==0.18.0
     # via instructor
 fastapi==0.165.0
     # via -r requirements.in
+filelock==4.3.2
+    # via
+    #   huggingface-hub
+    #   torch
 frozenlist==1.8.0
     # via
     #   aiohttp
     #   aiosignal
+fsspec==2026.9.0
+    # via
+    #   huggingface-hub
+    #   torch
 h11==0.16.0
     # via
     #   httpcore
     #   httpcore2
     #   uvicorn
+hf-xet==1.8.0
+    # via huggingface-hub
 httpcore==1.0.9
     # via httpx
 httpcore2==2.16.2
@@ -61,7 +74,15 @@ httptools==0.9.0
 httpx==0.29.0
     # via instructor
 httpx2==2.16.2
-    # via openai
+    # via
+    #   huggingface-hub
+    #   openai
+huggingface-hub==2.5.0
+    # via
+    #   kernels
+    #   sentence-transformers
+    #   tokenizers
+    #   transformers
 idna==3.20
     # via
     #   anyio
@@ -75,11 +96,17 @@ iniconfig==2.3.1
 instructor==1.18.0
     # via -r requirements.in
 jinja2==3.1.6
-    # via instructor
+    # via
+    #   instructor
+    #   torch
 jiter==0.18.0
     # via
     #   instructor
     #   openai
+joblib==1.6.0
+    # via scikit-learn
+kernels==0.19.1
+    # via transformers
 mako==1.4.3
     # via alembic
 markdown-it-py==4.3.0
@@ -90,10 +117,22 @@ markupsafe==3.0.4
     #   mako
 mdurl==0.1.2
     # via markdown-it-py
+mpmath==1.3.0
+    # via sympy
 multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
+narwhals==2.30.0
+    # via scikit-learn
+networkx==3.6.1
+    # via torch
+numpy==2.4.6
+    # via
+    #   scikit-learn
+    #   scipy
+    #   sentence-transformers
+    #   transformers
 openai==3.60.0
     # via
     #   -r requirements.in
@@ -101,7 +140,11 @@ openai==3.60.0
 opentelemetry-api==1.45.3
     # via fastapi
 packaging==26.4
-    # via pytest
+    # via
+    #   huggingface-hub
+    #   kernels
+    #   pytest
+    #   transformers
 pgvector==0.5.1
     # via -r requirements.in
 pluggy==1.7.0
@@ -138,15 +181,31 @@ python-dotenv==1.2.4
     #   pydantic-settings
     #   uvicorn
 pyyaml==6.0.4
-    # via uvicorn
+    # via
+    #   huggingface-hub
+    #   kernels
+    #   transformers
+    #   uvicorn
 regex==2026.11.30
-    # via instructor
+    # via
+    #   instructor
+    #   transformers
 requests==2.34.2
     # via instructor
 rich==15.0.0
     # via
     #   instructor
     #   typer
+safetensors==0.8.0
+    # via transformers
+scikit-learn==1.9.1
+    # via sentence-transformers
+scipy==1.17.1
+    # via
+    #   scikit-learn
+    #   sentence-transformers
+sentence-transformers==6.3.0
+    # via -r requirements.in
 shellingham==1.5.4
     # via typer
 sniffio==1.3.1
@@ -157,16 +216,36 @@ sqlalchemy==2.1.9
     #   alembic
 starlette==1.10.0
     # via fastapi
+sympy==1.14.0
+    # via torch
 tenacity==9.2.1
     # via instructor
+threadpoolctl==3.8.0
+    # via scikit-learn
+tokenizers==0.23.3
+    # via
+    #   sentence-transformers
+    #   transformers
+tomlkit==0.15.3
+    # via kernels
+torch==2.15.0
+    # via sentence-transformers
 tqdm==4.70.1
-    # via instructor
+    # via
+    #   huggingface-hub
+    #   instructor
+    #   sentence-transformers
+    #   transformers
+transformers==5.26.0
+    # via sentence-transformers
 truststore==0.10.5
     # via
     #   httpcore2
     #   httpx2
 typer==0.29.3
-    # via instructor
+    # via
+    #   instructor
+    #   transformers
 typing-extensions==4.16.0
     # via
     #   aiohttp
@@ -175,14 +254,17 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   httpx2
+    #   huggingface-hub
     #   openai
     #   opentelemetry-api
     #   psycopg
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
+    #   sentence-transformers
     #   sqlalchemy
     #   starlette
+    #   torch
     #   typing-inspection
 typing-inspection==0.4.5
     # via
@@ -203,3 +285,6 @@ websockets==17.4
     # via uvicorn
 yarl==1.25.1
     # via aiohttp
+
+# The following packages are considered to be unsafe in a requirements file:
+# setuptools

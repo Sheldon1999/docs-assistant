@@ -1,3 +1,6 @@
+import functools
+
+from sentence_transformers import CrossEncoder
 from dataclasses import dataclass
 
 from openai import OpenAI
@@ -23,7 +26,7 @@ def embed_query(question: str) -> list[float]:
     resp = client.embeddings.create(model=settings.embedding_model, input=[question])
     return resp.data[0].embedding
 
-def retrieve(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
+def vector_search(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
     if not question.strip():
         raise ValueError("question must not be empty")
 
@@ -59,3 +62,49 @@ def keyword_search(db: Session, question: str, k: int = 20) -> list[RetrievedChu
         RetrievedChunk(chunk_id=cid, path=path, title=title, text=text, heading=heading, similarity=rank)
         for cid, path, title, heading, text, rank in rows
     ]
+
+RRF_K = 60
+CANDIDATE_POOL = 20
+
+def hybrid_search(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
+    vector_results = vector_search(db, question, k=CANDIDATE_POOL)
+    keyword_results = keyword_search(db, question, k=CANDIDATE_POOL)
+
+    scores: dict[int, float] = {}
+    chunks: dict[int, RetrievedChunk] = {}
+    for results in (vector_results, keyword_results):
+        for rank, r in enumerate(results, start=1):
+            scores[r.chunk_id] = scores.get(r.chunk_id, 0.0) + 1 / (RRF_K + rank)
+            chunks[r.chunk_id] = r
+
+    ranked_ids = sorted(scores, key=lambda cid: scores[cid], reverse=True)[:k]
+    return [
+        RetrievedChunk(
+            chunk_id=cid, path=chunks[cid].path, title=chunks[cid].title,
+            heading=chunks[cid].heading, text=chunks[cid].text, similarity=scores[cid],
+        )
+        for cid in ranked_ids
+    ]
+
+@functools.lru_cache(maxsize=1)
+def _reranker():
+    return CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")
+
+def rerank(question: str, candidates: list[RetrievedChunk], top_k: int = 5) -> list[RetrievedChunk]:
+    if not candidates:
+        return []
+    results = _reranker().rank(question, [c.text for c in candidates], top_k=top_k)
+    return [candidates[r["corpus_id"]] for r in results]
+
+def retrieve(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
+    mode = settings.retrieval_mode
+    if mode == "vector":
+        return vector_search(db, question, k=k)
+    if mode == "keyword":
+        return keyword_search(db, question, k=k)
+    if mode == "hybrid":
+        return hybrid_search(db, question, k=k)
+    if mode == "hybrid_rerank":
+        candidates = hybrid_search(db, question, k=CANDIDATE_POOL)
+        return rerank(question, candidates, top_k=k)
+    raise ValueError(f"unknown RETRIEVAL_MODE: {mode!r}")
