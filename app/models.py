@@ -1,9 +1,10 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Computed
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.sqltypes import TIMESTAMP
 from sqlalchemy.orm import relationship
 from .database import Base
+from sqlalchemy.dialects.postgresql import TSVECTOR
 
 class Document(Base):
     __tablename__ = "documents"
@@ -26,6 +27,7 @@ class Chunk(Base):
             postgresql_using="hnsw",
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
+        Index("ix_chunks_search_vector_gin", "search_vector", postgresql_using="gin")
     )
 
     id = Column(Integer, primary_key=True, nullable=False)
@@ -33,6 +35,7 @@ class Chunk(Base):
     position = Column(Integer, nullable=False)
     heading = Column(String, nullable=False)
     text = Column(Text, nullable=False)
+    search_vector = Column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
     char_count = Column(Integer, nullable=False)
     embedding = Column(Vector(768), nullable=True)
     embedding_model = Column(String, nullable=True)

@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Chunk, Document
 
+from sqlalchemy import func
+
 client = OpenAI(base_url=settings.embedding_base_url, api_key="ollama")
 
 @dataclass
@@ -39,4 +41,21 @@ def retrieve(db: Session, question: str, k: int = 5) -> list[RetrievedChunk]:
     return [
         RetrievedChunk(chunk_id=cid, path=path, title=title, heading=heading, text=text, similarity=1-dist)
         for cid, path, title, heading, text, dist in rows
+    ]
+
+def keyword_search(db: Session, question: str, k: int = 20) -> list[RetrievedChunk]:
+    query = func.websearch_to_tsquery("english", question)
+    rank = func.ts_rank_cd(Chunk.search_vector, query)
+    rows = (
+        db.query(Chunk.id, Document.path, Document.title, Chunk.heading, Chunk.text, rank.label("rank"))
+        .join(Document, Chunk.document_id == Document.id)
+        .filter(Chunk.search_vector.op("@@")(query))
+        .filter(Chunk.embedding_model == settings.embedding_model)
+        .order_by(rank.desc())
+        .limit(k)
+        .all()
+    )
+    return [
+        RetrievedChunk(chunk_id=cid, path=path, title=title, text=text, heading=heading, similarity=rank)
+        for cid, path, title, heading, text, rank in rows
     ]
