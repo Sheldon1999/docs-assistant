@@ -1,32 +1,20 @@
 [
-  {"question": "how do I make a parameter optional", "paths": ["tutorial/query-params.md"], "kind": "meaning"},
-  {"question": "how do I run code after sending the response to the client", "paths": ["tutorial/background-tasks.md"], "kind":
-"meaning"},
-  {"question": "how do I run setup code once when my app starts and cleanup when it stops", "paths": ["advanced/events.md"], "kind":
-"meaning"},
-  {"question": "how do I share a dependency's result across other dependencies that need it in the same request", "paths":
-["tutorial/dependencies/sub-dependencies.md"], "kind": "meaning"},
-  {"question": "how do I return a different HTTP status code depending on what happened inside my function", "paths":
-["advanced/response-change-status-code.md"], "kind": "meaning"},
-  {"question": "how do I let a frontend running on a different domain call my API from the browser", "paths": ["tutorial/cors.md"],
-"kind": "meaning"},
-  {"question": "how do I group several related request headers into one reusable model", "paths":
-["tutorial/header-param-models.md"], "kind": "meaning"},
-  {"question": "how do I group several related cookies into one reusable model", "paths": ["tutorial/cookie-param-models.md"],
-"kind": "meaning"},
-  {"question": "how do I control which fields get sent back to the client without changing what my function returns", "paths":
-["tutorial/response-model.md"], "kind": "meaning"},
-  {"question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix", "paths":
-["advanced/behind-a-proxy.md"], "kind": "meaning"},
-  {"question": "how do I swap in a fake version of a dependency only during my tests", "paths":
-["advanced/testing-dependencies.md"], "kind": "meaning"},
-  {"question": "how do I push live text updates to the browser without the client needing to poll", "paths":
-["tutorial/server-sent-events.md"], "kind": "meaning"},
-  {"question": "OAuth2PasswordRequestForm", "paths": ["tutorial/security/simple-oauth2.md", "reference/security/index.md"], "kind":
-"exact"},
-  {"question": "GZipMiddleware", "paths": ["advanced/middleware.md", "reference/middleware.md"], "kind": "exact"},
-  {"question": "HTTP_418_IM_A_TEAPOT", "paths": ["reference/status.md"], "kind": "exact"},
-  {"question": "UploadFile", "paths": ["tutorial/request-files.md", "reference/uploadfile.md"], "kind": "exact"},
-  {"question": "BackgroundTasks", "paths": ["tutorial/background-tasks.md", "reference/background.md"], "kind": "exact"},
-  {"question": "jsonable_encoder", "paths": ["tutorial/encoder.md", "reference/encoders.md"], "kind": "exact"}
+  {"question": "how do I make a parameter optional", "paths": ["tutorial/query-params.md"], "kind": "meaning", "reference": "Set a default value for the query parameter, typically None. Any parameter with a default value is treated as optional."},
+  {"question": "how do I run code after sending the response to the client", "paths": ["tutorial/background-tasks.md"], "kind": "meaning", "reference": "Declare a BackgroundTasks parameter and call its add_task() method. FastAPI runs the task after the response has already been sent to the client."},
+  {"question": "how do I run setup code once when my app starts and cleanup when it stops", "paths": ["advanced/events.md"], "kind": "meaning", "reference": "Define an async context manager function and pass it to FastAPI(lifespan=...). Code before the yield runs on startup, and code after the yield runs on shutdown."},
+  {"question": "how do I share a dependency's result across other dependencies that need it in the same request", "paths": ["tutorial/dependencies/sub-dependencies.md"], "kind": "meaning", "reference": "FastAPI caches a dependency's return value for the duration of a single request, so every dependency or path operation that declares that same dependency receives the cached value instead of it running again (unless use_cache=False is set)."},
+  {"question": "how do I return a different HTTP status code depending on what happened inside my function", "paths": ["advanced/response-change-status-code.md"], "kind": "meaning", "reference": "Declare a Response parameter in your path operation function and set response.status_code to whatever value you want before returning, instead of relying on the default declared on the decorator."},
+  {"question": "how do I let a frontend running on a different domain call my API from the browser", "paths": ["tutorial/cors.md"], "kind": "meaning", "reference": "Add CORSMiddleware to your FastAPI app and configure allow_origins with the list of origins permitted to make cross-origin requests."},
+  {"question": "how do I group several related request headers into one reusable model", "paths": ["tutorial/header-param-models.md"], "kind": "meaning", "reference": "Create a Pydantic model listing the header fields you want, then declare it as a parameter using Header(); FastAPI extracts each header into the matching model field."},
+  {"question": "how do I group several related cookies into one reusable model", "paths": ["tutorial/cookie-param-models.md"], "kind": "meaning", "reference": "Create a Pydantic model listing the cookie fields you want, then declare it as a parameter using Cookie(); FastAPI extracts each cookie into the matching model field."},
+  {"question": "how do I control which fields get sent back to the client without changing what my function returns", "paths": ["tutorial/response-model.md"], "kind": "meaning", "reference": "Set response_model on the path operation decorator. FastAPI validates and filters the returned data against that model before sending it, independent of what the function itself returns."},
+  {"question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix", "paths": ["advanced/behind-a-proxy.md"], "kind": "meaning", "reference": "Have the proxy send forwarded headers (or configure root_path) so FastAPI knows the public URL and path prefix it's actually being served under, keeping generated docs and links correct."},
+  {"question": "how do I swap in a fake version of a dependency only during my tests", "paths": ["advanced/testing-dependencies.md"], "kind": "meaning", "reference": "Set app.dependency_overrides[original_dependency] = override_dependency to replace a dependency with a different one, only for the duration of your tests."},
+  {"question": "how do I push live text updates to the browser without the client needing to poll", "paths": ["tutorial/server-sent-events.md"], "kind": "meaning", "reference": "Return a StreamingResponse with the text/event-stream media type to use Server-Sent Events (SSE), which browsers can consume natively via the EventSource API."},
+  {"question": "OAuth2PasswordRequestForm", "paths": ["tutorial/security/simple-oauth2.md", "reference/security/index.md"], "kind": "exact", "reference": "A dependency class that declares a form with username and password fields (following the OAuth2 spec) used to receive login credentials in a token endpoint."},
+  {"question": "GZipMiddleware", "paths": ["advanced/middleware.md", "reference/middleware.md"], "kind": "exact", "reference": "Middleware that gzip-compresses responses for any request whose Accept-Encoding header includes \"gzip\", handling both standard and streaming responses."},
+  {"question": "HTTP_418_IM_A_TEAPOT", "paths": ["reference/status.md"], "kind": "exact", "reference": "A named constant in fastapi.status for the HTTP 418 \"I'm a teapot\" status code, used like status_code=status.HTTP_418_IM_A_TEAPOT on a path operation."},
+  {"question": "UploadFile", "paths": ["tutorial/request-files.md", "reference/uploadfile.md"], "kind": "exact", "reference": "A file-upload parameter type backed by a SpooledTemporaryFile, exposing filename, content_type, and async read/write/seek/close methods; it spills to disk only past a size threshold."},
+  {"question": "BackgroundTasks", "paths": ["tutorial/background-tasks.md", "reference/background.md"], "kind": "exact", "reference": "A parameter type you declare in a path operation or dependency to schedule functions to run after the response has been returned, via its add_task() method."},
+  {"question": "jsonable_encoder", "paths": ["tutorial/encoder.md", "reference/encoders.md"], "kind": "exact", "reference": "A FastAPI function that converts data like Pydantic models or datetime objects into JSON-compatible types (dict, list, str, etc.), useful before handing data to something that only accepts plain JSON-compatible data, like a database."}
 ]

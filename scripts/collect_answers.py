@@ -1,0 +1,36 @@
+import json
+from pathlib import Path
+
+from app.ask_service import ask_question
+from app.database import SessionLocal
+from app.retrieval import RetrievedChunk
+
+QUESTION_PATH = Path(__file__).resolve().parent.parent / "eval" / "questions.json"
+OUTPUT_PATH = Path(__file__).resolve().parent.parent / "eval" / "answers.json"
+
+def format_passage(chunk: RetrievedChunk) -> str:
+    return f'From the FastAPI documentation page "{chunk.title}" > {chunk.heading}:\n{chunk.text}'
+
+def main():
+    questions = json.loads(QUESTION_PATH.read_text())
+    db = SessionLocal()
+    entries = []
+    try:
+        for q in questions:
+            result = ask_question(db, q["question"])
+            entries.append({
+                "question": q["question"],
+                "found": result.response.found,
+                "answer": result.response.answer,
+                "passages": [format_passage(c) for c in result.passages],
+            })
+            mark = "✓" if result.response.found else "x"
+            print(f"{mark} {q['question']!r} ({len(result.passages)} passages)")
+    finally:
+        db.close()
+
+    OUTPUT_PATH.write_text(json.dumps(entries, indent=2))
+    print(f"\nwrote {len(entries)} entries to {OUTPUT_PATH}")
+
+if __name__ == "__main__":
+    main()
