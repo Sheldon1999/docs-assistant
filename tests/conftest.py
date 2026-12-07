@@ -8,17 +8,24 @@ FIXTURE_DOCS_DIR = Path(__file__).resolve().parent / "fixtures" / "docs"
 # only `python -m` adds the cwd to sys.path automatically.
 sys.path.insert(0, str(ROOT))
 
-import os  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
 
-TEST_DATABASE_URL = "postgresql+psycopg://postgres:password123@localhost:5433/docs_test"
-ADMIN_DATABASE_URL = "postgresql://postgres:password123@localhost:5433/postgres"
+from app.config import settings  # noqa: E402  (loads from .env locally, from the job env in CI)
 
-# Must happen before any `app.*` module is imported: Settings() reads these once,
-# at app.config's first import, and app.database builds its engine from
-# settings.database_url at ITS first import too — mutating settings afterward
-# would not move the already-created engine to a different database.
-os.environ["DATABASE_URL"] = TEST_DATABASE_URL
-os.environ["DOCS_DIR"] = str(FIXTURE_DOCS_DIR)
+# Whatever settings.database_url already is ("docs" in local Docker Compose's
+# .env, "postgres" in GitHub Actions' service container, which starts with
+# nothing else) points at a database that exists — reuse its host/port/
+# credentials as the admin connection for CREATE/DROP DATABASE, and point a
+# "docs_test" sibling database on the same server for everything else.
+_incoming = make_url(settings.database_url)
+ADMIN_CONNINFO = f"postgresql://{_incoming.username}:{_incoming.password}@{_incoming.host}:{_incoming.port}/{_incoming.database}"
+
+# Must happen before app.database (or anything importing it, e.g. app.ingestion
+# a few lines down) is imported: its engine is built from settings.database_url
+# at import time — mutating settings afterward would not move the already-
+# created engine to a different database.
+settings.database_url = _incoming.set(database="docs_test").render_as_string(hide_password=False)
+settings.docs_dir = FIXTURE_DOCS_DIR
 
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
@@ -32,7 +39,7 @@ from app.main import app  # noqa: E402
 
 
 def _recreate_test_database() -> None:
-    conn = psycopg.connect(ADMIN_DATABASE_URL, autocommit=True)
+    conn = psycopg.connect(ADMIN_CONNINFO, autocommit=True)
     try:
         # Force-disconnect anything left over from a crashed previous run —
         # otherwise DROP DATABASE fails with "database is being accessed by
@@ -60,7 +67,7 @@ def test_database():
     yield
 
     engine.dispose()
-    conn = psycopg.connect(ADMIN_DATABASE_URL, autocommit=True)
+    conn = psycopg.connect(ADMIN_CONNINFO, autocommit=True)
     try:
         conn.execute(
             "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "

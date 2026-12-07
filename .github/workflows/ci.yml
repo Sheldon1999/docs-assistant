@@ -1,0 +1,72 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      # Not used by pytest (the only thing the test suite never reaches is the
+      # answer model), but Settings() requires them to be present and non-empty.
+      EMBEDDING_BASE_URL: http://localhost:11434/v1
+      EMBEDDING_MODEL: embeddinggemma
+      SEARCH_THRESHOLD: "0.40"
+      LLM_BASE_URL: http://localhost:11434/v1
+      LLM_API_KEY: dummy
+      LLM_MODEL: dummy
+      API_KEY: ci-dummy-api-key-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          # the installer starts a systemd service; wait for it instead of running `ollama serve`
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/version && break; sleep 1; done
+          ollama pull embeddinggemma
+      - run: pytest -q
+
+  retrieval:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      EMBEDDING_BASE_URL: http://localhost:11434/v1
+      EMBEDDING_MODEL: embeddinggemma
+      SEARCH_THRESHOLD: "0.40"
+      LLM_BASE_URL: http://localhost:11434/v1
+      LLM_API_KEY: dummy
+      LLM_MODEL: dummy
+      API_KEY: ci-dummy-api-key-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/version && break; sleep 1; done
+          ollama pull embeddinggemma
+      - run: bash scripts/fetch_corpus.sh && alembic upgrade head
+      - run: time python -m scripts.ingest
+      - run: python -m scripts.eval_search --mode vector --min-hit5-meaning 11 --min-hit5-exact 6
