@@ -160,3 +160,64 @@ retrieved in any mode).
 | `what's new? (fastapi) -django "quoted` | no error (`websearch_to_tsquery` never raises) |
 | `"   "` | `/ask` → 422 |
 | 25 searches in one process | reranker loaded once (`cache_info`: 1 miss, 24 hits); peak RSS flat at 510 MB; 450-540 ms per search at first, ~270 ms once warm |
+
+## Answer quality with Ragas (Week 12, 2026-12-07)
+
+Ragas 0.4.4, judge `gpt-oss:20b` on Ollama (`reasoning_effort=low`,
+`max_tokens=4000`), embeddings `embeddinggemma`. Answers collected once with
+`scripts/collect_answers.py` (vector mode, 18 questions → 16 answered), then
+scored twice with `scripts/score_ragas.py` and compared with
+`scripts/compare_ragas.py run1 run2`. Each passage is labelled
+`From the FastAPI documentation page "<title>" > <heading>`; without the
+label the judge rejected correct answers (claims say "in FastAPI", chunks
+don't).
+
+**Sanity pair first** (`scripts/sanity_check_ragas.py`, real chunk): correct
+answer 1.0, wrong answer 0.0.
+
+### Noise floor: the same 16 answers scored twice
+
+| Metric | run1 mean | run2 mean | difference | largest per-question difference |
+|---|---|---|---|---|
+| faithfulness | 0.869 | 0.872 | +0.003 | 0.29 (cookies model: 1.00 → 0.71) |
+| answer_relevancy | 0.725 | 0.724 | -0.000 | 0.01 |
+| context_precision | 0.882 | 0.881 | -0.001 | 0.02 |
+
+n = 14 scored; 2 declined (skipped, not 0); 2 errors in both runs
+(`IncompleteOutputException`: the judge's output hit `max_tokens`), on the
+two longest answers (1,049 and 1,319 chars; median 613). `max_tokens=12000`
+recovered one of them, so the limit stays at 4000 to keep these runs
+comparable. **Means move by ≤ 0.003; a single question's faithfulness can
+move by 0.29**, so compare means, and treat one question's change below ~0.3
+as noise.
+
+### The lowest faithfulness scores (judge checked by hand)
+
+| Score | Question | Unsupported claim | In the 5 passages? |
+|---|---|---|---|
+| 0.00 | `HTTP_418_IM_A_TEAPOT` | "refuses to brew coffee because it is, literally, a teapot" | No: the passage only shows the constant in code ("coffee" appears nowhere) |
+| 0.50 | CORS from another domain | "configure `CORSMiddleware`" | No: the passage showing `CORSMiddleware` wasn't retrieved |
+| 0.83 | live updates without polling | "returns a `StreamingResponse`" | No: `text/event-stream` is in passage 2, `StreamingResponse` isn't |
+
+The judge was right all three times. The answer model fills gaps with true
+general knowledge; on a client's private documents the same habit would
+produce confident inventions. The answer prompt has to forbid it, and this
+eval is the regression check for that change.
+
+### Break it (`scripts/build_breakit_answers.py`)
+
+The same correct answers, scored against another question's passages:
+
+| Metric | correct passages (run1) | swapped passages | difference |
+|---|---|---|---|
+| faithfulness | 0.833 | 0.000 | -0.833 |
+| context_precision | 0.956 | 0.000 | -0.956 |
+| answer_relevancy | 0.770 | 0.770 | 0.000 (doesn't read passages, as expected) |
+
+A declined question in the same file was skipped, not scored 0.
+
+**Judge stopped mid-run** (`brew services stop ollama` after the first
+scored question): `ERROR: judge unreachable at http://localhost:11434/v1
+(InstructorRetryException)`, exit code 1, the 2 results so far saved. The
+original script had no error handling: the `max_tokens` error above is why
+the first run 1 stopped silently after 8 of 18 questions.

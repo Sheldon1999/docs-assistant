@@ -1,0 +1,88 @@
+[
+  {
+    "question": "how do I let a frontend running on a different domain call my API from the browser",
+    "status": "scored",
+    "faithfulness": 0.0,
+    "answer_relevancy": 0.6961636308064616,
+    "context_precision": 0.0,
+    "faithfulness_verdicts": [
+      {
+        "statement": "Adding CORS support to the backend requires installing and configuring a CORS middleware such as `fastapi.middleware.cors.CORSMiddleware`.",
+        "supported": false,
+        "reason": "The provided context discusses cookie parameter models in FastAPI and does not mention CORS, middleware installation, or configuration."
+      },
+      {
+        "statement": "Specifying the frontend origin(s) in the `allow_origins` list, for example `['http://localhost:8080']`, enables the browser to accept cross\u2011origin requests from that domain.",
+        "supported": false,
+        "reason": "The context does not contain any information about CORS settings, `allow_origins`, or cross\u2011origin request handling."
+      }
+    ]
+  },
+  {
+    "question": "how do I make a parameter optional",
+    "status": "scored",
+    "faithfulness": 0.0,
+    "answer_relevancy": 0.853943305117347,
+    "context_precision": 0.0,
+    "faithfulness_verdicts": [
+      {
+        "statement": "The parameter can be made optional by assigning it a default value of None.",
+        "supported": false,
+        "reason": "The provided context discusses FastAPI's handling of root_path and proxy configuration, but it does not mention anything about function parameters, optionality, or default values."
+      },
+      {
+        "statement": "For a model-based parameter, an annotated type with None and Query can be used.",
+        "supported": false,
+        "reason": "The context contains no information about model-based parameters, type annotations, or the use of Query. Therefore this statement cannot be inferred from the context."
+      },
+      {
+        "statement": "FastAPI interprets the parameter as optional and assigns None when the parameter is not provided.",
+        "supported": false,
+        "reason": "There is no discussion in the context about parameter interpretation, optionality, or default assignment by FastAPI. The text focuses solely on root_path and proxy behavior."
+      }
+    ]
+  },
+  {
+    "question": "how do I run setup code once when my app starts and cleanup when it stops",
+    "status": "scored",
+    "faithfulness": 0.0,
+    "answer_relevancy": 0.7591895195822987,
+    "context_precision": 0.0,
+    "faithfulness_verdicts": [
+      {
+        "statement": "FastAPI\u2019s `lifespan` context manager runs code once when the app starts and once when it stops.",
+        "supported": false,
+        "reason": "The provided context discusses dependency overrides during testing and does not mention FastAPI\u2019s lifespan context manager or its startup/shutdown behavior."
+      },
+      {
+        "statement": "An async context manager is defined with `@asynccontextmanager`.",
+        "supported": false,
+        "reason": "The context does not refer to async context managers or the `@asynccontextmanager` decorator."
+      },
+      {
+        "statement": "Resources are loaded or initialised before the `yield` during startup.",
+        "supported": false,
+        "reason": "There is no mention of resources, `yield`, or startup initialization in the context."
+      },
+      {
+        "statement": "Resources are cleaned up after the `yield` during shutdown.",
+        "supported": false,
+        "reason": "The context does not discuss cleanup, `yield`, or shutdown procedures."
+      },
+      {
+        "statement": "The defined function is passed to the FastAPI constructor via the `lifespan=` argument.",
+        "supported": false,
+        "reason": "The context does not describe passing a function to FastAPI via a `lifespan=` argument."
+      },
+      {
+        "statement": "The startup block runs once when the server starts and the shutdown block runs once when the server stops.",
+        "supported": false,
+        "reason": "The context does not mention startup or shutdown blocks or their execution frequency."
+      }
+    ]
+  },
+  {
+    "question": "how do I run code after sending the response to the client",
+    "status": "skipped"
+  }
+]
