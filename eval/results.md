@@ -218,6 +218,6 @@ A declined question in the same file was skipped, not scored 0.
 
 **Judge stopped mid-run** (`brew services stop ollama` after the first
 scored question): `ERROR: judge unreachable at http://localhost:11434/v1
-(InstructorRetryException)`, exit code 1, the 2 results so far saved. The
+(InstructorRetryException)`, and the 2 results so far saved. The
 original script had no error handling: the `max_tokens` error above is why
 the first run 1 stopped silently after 8 of 18 questions.
