@@ -7,6 +7,7 @@ from ragas.metrics.collections import Faithfulness
 from app.config import settings
 from app.database import SessionLocal
 from app.models import Chunk, Document
+from scripts.score_ragas import JUDGE_MODEL, check_judge_exists
 
 async def main():
     db = SessionLocal()
@@ -24,7 +25,8 @@ async def main():
     context = f'From the FastAPI documentation, page "{title}" > {heading}:\n{text}'
 
     client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
-    llm = llm_factory(settings.llm_model, client=client, max_tokens=4000, reasoning_effort="low")
+    await check_judge_exists(client)
+    llm = llm_factory(JUDGE_MODEL, client=client, max_tokens=4000, reasoning_effort="low")
     faithfulness = Faithfulness(llm=llm)
 
     correct = await faithfulness.ascore(

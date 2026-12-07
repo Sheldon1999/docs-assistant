@@ -25,6 +25,15 @@ EVAL_DIR = Path(__file__).resolve().parent.parent / "eval"
 QUESTIONS_PATH = EVAL_DIR / "questions.json"
 METRICS = ("faithfulness", "answer_relevancy", "context_precision")
 
+# gpt-oss:20b with a 16k context baked in (eval/judge.Modelfile). Ollama's
+# default window is 4096 tokens: long answers + 5 passages overflowed it
+# ("finish_reason=length" / IncompleteOutputException) whatever max_tokens
+# said. A one-off native call with options.num_ctx doesn't stick: the next
+# OpenAI-style request (what Ragas sends) reloads the model at 4096 (verified
+# with `ollama ps`). A model created with PARAMETER num_ctx keeps 16384.
+JUDGE_MODEL = "gpt-oss-20b-judge"
+JUDGE_SETUP = "ollama create gpt-oss-20b-judge -f eval/judge.Modelfile"
+
 
 class ExplainedFaithfulness(Faithfulness):
     """Keeps the judge's per-statement verdicts; ascore() returns only the number.
@@ -67,22 +76,11 @@ def summarize(results: list[dict]) -> None:
             print(f"  {m:18} mean {sum(values) / len(values):.3f}  (n={len(values)})")
 
 
-def warmup_ollama_context(num_ctx: int = 16384) -> None:
-    # Ollama's own context window (prompt+completion) is separate from the
-    # OpenAI-style max_tokens we pass through llm_factory, and llm_factory's
-    # extra_body kwarg doesn't reach Ollama's native options. The only way
-    # found to actually raise it is one native /api/chat call before anything
-    # else touches this model; the larger window then stays loaded for every
-    # subsequent call through llm_factory too. Verified: without this, a
-    # faithfulness check on a long answer hits "finish_reason=length" at
-    # exactly 4096 total tokens, no matter how high max_tokens is set.
-    base = settings.llm_base_url.removesuffix("/v1")
-    httpx.post(
-        f"{base}/api/chat",
-        json={"model": settings.llm_model, "messages": [{"role": "user", "content": "hi"}],
-              "options": {"num_ctx": num_ctx}, "stream": False},
-        timeout=120,
-    )
+async def check_judge_exists(client: AsyncOpenAI) -> None:
+    try:
+        await client.models.retrieve(JUDGE_MODEL)
+    except openai.NotFoundError:
+        raise SystemExit(f"judge model {JUDGE_MODEL!r} not found; create it once with:\n  {JUDGE_SETUP}")
 
 
 async def main() -> int:
@@ -92,9 +90,9 @@ async def main() -> int:
     args = parser.parse_args()
     output_path = EVAL_DIR / f"ragas_{args.run}.json"
 
-    warmup_ollama_context()
     llm_client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
-    llm = llm_factory(settings.llm_model, client=llm_client, max_tokens=4000, reasoning_effort="low")
+    await check_judge_exists(llm_client)
+    llm = llm_factory(JUDGE_MODEL, client=llm_client, max_tokens=4000, reasoning_effort="low")
     emb_client = AsyncOpenAI(base_url=settings.embedding_base_url, api_key="ollama")
     emb = embedding_factory("openai", model=settings.embedding_model, client=emb_client)
 
