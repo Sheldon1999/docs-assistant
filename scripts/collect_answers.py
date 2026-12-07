@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -12,6 +13,10 @@ def format_passage(chunk: RetrievedChunk) -> str:
     return f'From the FastAPI documentation page "{chunk.title}" > {chunk.heading}:\n{chunk.text}'
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, default=OUTPUT_PATH)
+    args = parser.parse_args()
+
     questions = json.loads(QUESTION_PATH.read_text())
     db = SessionLocal()
     entries = []
@@ -29,7 +34,7 @@ def main():
     finally:
         db.close()
 
-    OUTPUT_PATH.write_text(json.dumps(entries, indent=2))
+    args.out.write_text(json.dumps(entries, indent=2))
     print(f"\nwrote {len(entries)} entries to {OUTPUT_PATH}")
 
 if __name__ == "__main__":
