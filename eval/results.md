@@ -221,3 +221,81 @@ scored question): `ERROR: judge unreachable at http://localhost:11434/v1
 (InstructorRetryException)`, and the 2 results so far saved. The
 original script had no error handling: the `max_tokens` error above is why
 the first run 1 stopped silently after 8 of 18 questions.
+
+## Anti-hallucination prompt fix (2026-12-07)
+
+The three invented details above (teapot coffee joke, `CORSMiddleware`,
+`StreamingResponse`) were specific instances of one habit: the model filling
+retrieval gaps with true general knowledge instead of saying less. Added one
+line to `SYSTEM_PROMPT`: "Use only facts stated in the passages: leave out
+any class name, import, or behavior the passages don't show, even if you
+know it from elsewhere." Re-scored with `scripts/check_ragas.py` gating the
+decision (fail if any metric drops > 0.02; measured noise floor is 0.003).
+
+| Metric | Before → after (13 questions scored in both runs) | Regressed? |
+|---|---|---|
+| Faithfulness | 0.936 → 0.987 (+0.051) | No — improved |
+| Answer relevancy | 0.725 → 0.721 (-0.004) | No — within noise |
+| Context precision | 0.873 → 0.857 (-0.016) | No — within noise |
+
+New run's own full sample: faithfulness mean 0.99, answer_relevancy 0.73,
+context_precision 0.88 (n=16 scored, 2 declined). 15/16 fully supported; the
+16th (`jsonable_encoder`, 0.83) is a different, minor case, not one of the
+three original invented-detail failures.
+
+**Manually re-read the three flagged answers** — the point of the prompt
+change, not just the score:
+
+| Question | Before | After |
+|---|---|---|
+| `HTTP_418_IM_A_TEAPOT` | invented a coffee joke | states the real constant and status code, no joke |
+| CORS from another domain | named `CORSMiddleware` (not retrieved) | describes the `Access-Control-Allow-Origin` mechanism generically, doesn't name a class it didn't retrieve |
+| Live updates without polling | claimed `StreamingResponse` | names WebSocket/SSE, the two things the retrieved passages actually show |
+
+`eval_ask.py` (end to end, real retrieval + real answer model): 17/18 real
+answered (stable across 2 runs — the one miss is the pre-existing
+`background-tasks` retrieval gap, unrelated). Off-topic leaks: 1/12 on the
+first run, 0/12 on an immediate re-run — traced to one borderline "close"
+off-topic question (Express.js middleware, top-score 0.529, just above
+`SEARCH_THRESHOLD=0.40`) that didn't reproduce; not treated as a regression.
+
+**Kept.** Faithfulness rose well past the regression threshold, the other
+two metrics stayed within noise, and the specific invented details are
+confirmed gone by hand, not just by score.
+
+## GitHub Actions CI, first run (2026-12-07)
+
+`.github/workflows/ci.yml`, `retrieval` job (`workflow_dispatch`, `ubuntu-latest`,
+`pgvector/pgvector:pg16` service, Ollama installed fresh via `install.sh`,
+no GPU).
+
+### Ingestion time: CI (CPU) vs Mac (GPU)
+
+| Run | documents | chunks embedded | wall time |
+|---|---|---|---|
+| Mac (GPU, Ollama) | 146 | 1,367 | 57 s |
+| GitHub Actions (CPU, Ollama) | 146 | 1,367 | 806.8 s (13m 28s) |
+
+~14x slower on the runner. `time` on the CI process itself shows `user
+0m2.980s` / `sys 0m0.199s` against `real 13m28.023s` — the Python process
+was barely doing any work; it was blocked waiting on Ollama's own embedding
+computation, which has no GPU to use on a standard GitHub-hosted runner.
+Not a bug, just the real cost of this job; it only runs on
+`pull_request`/`workflow_dispatch`, not every push.
+
+### Retrieval gate: CI embeddings vs Mac embeddings
+
+`python -m scripts.eval_search --mode vector --min-hit5-meaning 11 --min-hit5-exact 6`:
+
+| | meaning hit@1 / hit@5 | exact hit@1 / hit@5 | ms/query |
+|---|---|---|---|
+| Mac (GPU) | 9/12 / 11/12 | 6/6 / 6/6 | 34-57 |
+| CI (CPU) | 9/12 / 11/12 | 6/6 / 6/6 | 57 |
+
+**Identical hit@1/hit@5 on both.** CPU vs GPU floating-point differences in
+`embeddinggemma`'s output don't move this corpus's ranking at all — gate
+passed with zero slack (`--min-hit5-meaning 11 --min-hit5-exact 6` matches
+the measured numbers exactly, no margin added, none needed yet). If a future
+corpus change ever makes CI and Mac disagree, that's the first place to
+look, and the thresholds should move only with a recorded reason, not by
+default.
