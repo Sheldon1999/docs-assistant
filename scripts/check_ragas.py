@@ -35,18 +35,32 @@ def main() -> int:
 
     compared = [
         q for q in baseline
-        if q in new and baseline[q]["status"] == "scored" and new[q]["status"]
-== "scored"
+        if q in new and baseline[q]["status"] == "scored" and new[q]["status"] == "scored"
     ]
     print(f"compared {len(compared)} questions (scored in both {args.baseline!r} and {args.new!r})")
 
-    regressed = False
+    # The metrics only cover answered questions, so a change that makes the
+    # assistant decline its weakest answers raises every mean. Coverage is
+    # gated separately: fewer answered questions overall is a regression.
+    # ("error" = the assistant answered, the judge failed: still answered.)
+    def answered(run: dict[str, dict]) -> set[str]:
+        return {q for q, r in run.items() if r["status"] != "skipped"}
+
+    newly_declined = sorted(answered(baseline) - answered(new))
+    newly_answered = sorted(answered(new) - answered(baseline))
+    for q in newly_declined:
+        print(f"  newly declined: {q!r}")
+    for q in newly_answered:
+        print(f"  newly answered: {q!r}")
+    regressed = len(answered(new)) < len(answered(baseline))
+    print(f"  answered           {len(answered(baseline))} -> {len(answered(new))}"
+          f"{'  <-- REGRESSION' if regressed else ''}")
+
     for metric in METRICS:
         pairs = [
             (baseline[q][metric], new[q][metric])
             for q in compared
-            if baseline[q].get(metric) is not None and new[q].get(metric) is not
-None
+            if baseline[q].get(metric) is not None and new[q].get(metric) is not None
         ]
         if not pairs:
             print(f"  {metric:18} no comparable values")
@@ -60,7 +74,7 @@ None
             regressed = True
 
     if regressed:
-        print("\nFAIL: at least one metric dropped by more than 0.02.")
+        print("\nFAIL: fewer questions answered, or a metric dropped by more than 0.02.")
         return 1
     print("\nOK: no metric regressed beyond the noise margin.")
     return 0

@@ -35,7 +35,7 @@ def main():
         db.close()
 
     args.out.write_text(json.dumps(entries, indent=2))
-    print(f"\nwrote {len(entries)} entries to {OUTPUT_PATH}")
+    print(f"\nwrote {len(entries)} entries to {args.out}")
 
 if __name__ == "__main__":
     main()
