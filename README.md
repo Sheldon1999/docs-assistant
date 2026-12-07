@@ -24,7 +24,7 @@ through the real `POST /ask` endpoint (`scripts/eval_ask.py`). Apple M4,
 |---|---|
 | Real questions answered | 11/12 |
 | Answers citing the expected page | 11/12 |
-| Off-topic questions answered (should be 0) | **0/12** |
+| Off-topic questions answered (should be 0) | **1 in 48** (4 runs; one Express.js question, once) |
 | Correct page in the top 5 search results | 11/12 |
 | Time per answer | ~16 s |
 | Full indexing (~1,370 chunks) / re-index with no changes | ~57 s / 0.2 s |
@@ -33,20 +33,22 @@ The one real question not answered was declined because search didn't
 return the page that answers it — declining was the correct outcome for that
 search. Details, including every miss: [`eval/results.md`](eval/results.md).
 
-**Answer quality** ([Ragas](https://docs.ragas.io), local `gpt-oss:20b` as the
-judge, 16 answered questions). A system-prompt instruction added to forbid
-filling retrieval gaps with outside knowledge raised faithfulness from 0.87
-to 0.99 with no drop in the other two metrics — full before/after
-comparison and the three invented details it fixed: [`eval/results.md`](eval/results.md).
+**Answer quality** ([Ragas](https://docs.ragas.io), local `gpt-oss:20b` with a
+16k context as the judge, 16 answered questions). One system-prompt rule
+forbids filling retrieval gaps with outside knowledge; judged by the same
+judge, before and after:
 
-| Metric | Score |
-|---|---|
-| Faithfulness (claims supported by the retrieved passages) | 0.99 |
-| Answer relevancy | 0.73 |
-| Context precision (useful passages ranked first) | 0.88 |
+| Metric | Before | After |
+|---|---|---|
+| Faithfulness (claims supported by the retrieved passages), all answered | 0.92 | 0.95 |
+| Faithfulness, the 15 questions answered both times | 0.95 | **1.00** |
+| Answer relevancy (the same 15) | 0.74 | 0.72 |
+| Context precision, useful passages ranked first (the same 15) | 0.86 | 0.85 |
 
-15 of 16 answers were fully supported; the judge's verdicts were checked by
-hand against the passages.
+The one answer below 1.00 after the change was checked by hand: the judge
+misread its passage; the answer is supported. Scoring the same answers twice
+moved the means by ≤ 0.003 (measured with the earlier 4k-context judge).
+Details: [`eval/results.md`](eval/results.md).
 
 **Search mode.** Hybrid search (Postgres full-text + vector, merged with
 reciprocal rank fusion) and a cross-encoder reranker are built in
