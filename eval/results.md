@@ -248,20 +248,61 @@ change, not just the score:
 
 | Question | Before | After |
 |---|---|---|
-| `HTTP_418_IM_A_TEAPOT` | invented a coffee joke | states the real constant and status code, no joke |
+| `HTTP_418_IM_A_TEAPOT` | invented a coffee joke | **declined** in `answers_v2.json` (no answer saved). *Review correction: an earlier version of this row described an answer the saved run doesn't contain.* |
 | CORS from another domain | named `CORSMiddleware` (not retrieved) | describes the `Access-Control-Allow-Origin` mechanism generically, doesn't name a class it didn't retrieve |
 | Live updates without polling | claimed `StreamingResponse` | names WebSocket/SSE, the two things the retrieved passages actually show |
 
 `eval_ask.py` (end to end, real retrieval + real answer model): 17/18 real
 answered (stable across 2 runs — the one miss is the pre-existing
 `background-tasks` retrieval gap, unrelated). Off-topic leaks: 1/12 on the
-first run, 0/12 on an immediate re-run — traced to one borderline "close"
-off-topic question (Express.js middleware, top-score 0.529, just above
-`SEARCH_THRESHOLD=0.40`) that didn't reproduce; not treated as a regression.
+first run, 0/12 on an immediate re-run — one borderline "close" off-topic
+question (Express.js middleware, top-score 0.529, above
+`SEARCH_THRESHOLD=0.40`) that the model gate let through once. Across the 4
+full runs since Week 11: **1 leak in 48 off-topic attempts**. The model gate
+is probabilistic; that is the honest number, not 0.
 
 **Kept.** Faithfulness rose well past the regression threshold, the other
 two metrics stayed within noise, and the specific invented details are
 confirmed gone by hand, not just by score.
+
+### Review: the same judge for both runs (2026-12-08)
+
+The table above compares run 1 (judged with Ollama's default **4,096-token**
+context) with v2 (meant to be judged at 16k via a one-off `num_ctx` warmup).
+The warmup doesn't stick: the next OpenAI-style request — what Ragas sends —
+reloads the model at 4,096 (`ollama ps` before/after). The judge is now
+`gpt-oss-20b-judge`, created from `eval/judge.Modelfile` with
+`PARAMETER num_ctx 16384` (holds 16,384 across calls, verified). Both answer
+sets re-scored with it:
+
+| | v1 answers (old prompt) | v2 answers (new prompt) |
+|---|---|---|
+| answered / judged | 16 / 16 (0 errors) | 16 / 16 (0 errors) |
+| faithfulness, all answered | 0.920 | 0.953 |
+| faithfulness, the 15 answered in both | 0.948 | **1.000** |
+| answer relevancy (15 in both) | 0.738 | 0.724 |
+| context precision (15 in both) | 0.861 | 0.853 |
+
+(`check_ragas v1_judge16k v2_judge16k` → pass: answered 16 → 16; newly
+declined `HTTP_418_IM_A_TEAPOT`, newly answered `OAuth2PasswordRequestForm`.)
+
+- **The prompt fix is real:** every question answered in both runs now
+  scores 1.00 (CORS 0.50 → 1.00, reverse proxy 0.82 → 1.00, response model
+  0.90 → 1.00).
+- **0.87 → 0.99 overstated it** by mixing three changes: the judge's context
+  (the same v1 answers score 0.869 at 4k, 0.920 at 16k — the 2 longest
+  answers only fit at 16k), the prompt, and the question set (418 at 0.00
+  left, OAuth2 joined).
+- **The new OAuth2 answer scores 0.25 because of a judge error.** The judge
+  split it into claims like "the required fields include an optional
+  `grant_type`" and called `username`/`password` optional; the passage lists
+  "`username`", "`password`", "an optional `grant_type`", "an optional
+  `client_id`" — the answer is supported. Hand checks catch the judge's
+  mistakes as well as the model's.
+- **The judge's context changes per-question scores:** v1's SSE answer
+  scored 0.83 at 4k and 1.00 at 16k, although `StreamingResponse` is not in
+  its passages (checked by text search in Week 12). One question's score is
+  evidence to read, not a verdict.
 
 ## GitHub Actions CI, first run (2026-12-07)
 
