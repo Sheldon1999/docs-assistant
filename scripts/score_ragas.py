@@ -67,6 +67,24 @@ def summarize(results: list[dict]) -> None:
             print(f"  {m:18} mean {sum(values) / len(values):.3f}  (n={len(values)})")
 
 
+def warmup_ollama_context(num_ctx: int = 16384) -> None:
+    # Ollama's own context window (prompt+completion) is separate from the
+    # OpenAI-style max_tokens we pass through llm_factory, and llm_factory's
+    # extra_body kwarg doesn't reach Ollama's native options. The only way
+    # found to actually raise it is one native /api/chat call before anything
+    # else touches this model; the larger window then stays loaded for every
+    # subsequent call through llm_factory too. Verified: without this, a
+    # faithfulness check on a long answer hits "finish_reason=length" at
+    # exactly 4096 total tokens, no matter how high max_tokens is set.
+    base = settings.llm_base_url.removesuffix("/v1")
+    httpx.post(
+        f"{base}/api/chat",
+        json={"model": settings.llm_model, "messages": [{"role": "user", "content": "hi"}],
+              "options": {"num_ctx": num_ctx}, "stream": False},
+        timeout=120,
+    )
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("run", help="run name; output goes to eval/ragas_<run>.json")
@@ -74,6 +92,7 @@ async def main() -> int:
     args = parser.parse_args()
     output_path = EVAL_DIR / f"ragas_{args.run}.json"
 
+    warmup_ollama_context()
     llm_client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
     llm = llm_factory(settings.llm_model, client=llm_client, max_tokens=4000, reasoning_effort="low")
     emb_client = AsyncOpenAI(base_url=settings.embedding_base_url, api_key="ollama")

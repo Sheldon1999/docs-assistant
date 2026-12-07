@@ -1,0 +1,479 @@
+[
+  {
+    "question": "how do I make a parameter optional",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.780644008139467,
+    "context_precision": 0.999999999975,
+    "faithfulness_verdicts": [
+      {
+        "statement": "The parameter is declared with a default value of None.",
+        "supported": true,
+        "reason": "The context explicitly states that optional query parameters are declared by setting their default to `None`, and several examples show parameters with `= None`."
+      },
+      {
+        "statement": "`q` is an optional query parameter because its default value is None.",
+        "supported": true,
+        "reason": "In the provided example, the parameter `q` is defined as `q: str | None = None`, and the text explains that this makes `q` an optional query parameter."
+      }
+    ]
+  },
+  {
+    "question": "how do I run code after sending the response to the client",
+    "status": "skipped"
+  },
+  {
+    "question": "how do I run setup code once when my app starts and cleanup when it stops",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.5100675625318168,
+    "context_precision": 0.8666666666377778,
+    "faithfulness_verdicts": [
+      {
+        "statement": "FastAPI provides a lifespan feature that can be used to run code when the application starts and stops.",
+        "supported": true,
+        "reason": "The context explicitly describes a \"lifespan\" feature that runs code before the application starts up and after it shuts down."
+      },
+      {
+        "statement": "An async context manager can be defined with the `lifespan` parameter of the FastAPI app.",
+        "supported": true,
+        "reason": "The example in the context shows an async context manager function decorated with @asynccontextmanager and passed to the FastAPI constructor via the `lifespan` parameter."
+      },
+      {
+        "statement": "Setup code can be executed before the `yield` inside the context manager.",
+        "supported": true,
+        "reason": "The context explains that code before the `yield` in the async context manager is executed during startup, i.e., before the application starts handling requests."
+      },
+      {
+        "statement": "Cleanup code can be executed after the `yield` inside the context manager.",
+        "supported": true,
+        "reason": "The context states that code after the `yield` in the async context manager runs during shutdown, after the application finishes handling requests."
+      }
+    ]
+  },
+  {
+    "question": "how do I share a dependency's result across other dependencies that need it in the same request",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.7274202801911827,
+    "context_precision": 0.5833333333041666,
+    "faithfulness_verdicts": [
+      {
+        "statement": "FastAPI automatically caches the result of a dependency when the same dependency is declared multiple times for the same request.",
+        "supported": true,
+        "reason": "The context explicitly states that when a dependency is declared multiple times for the same path operation, FastAPI will call that sub\u2011dependency only once per request and cache the returned value."
+      },
+      {
+        "statement": "All dependants receive the same cached value for that request.",
+        "supported": true,
+        "reason": "The cached value is stored and passed to all dependants that need it in that specific request, as described in the context."
+      },
+      {
+        "statement": "Reusing a dependency\u2019s result by others without recomputing it is enabled by the caching mechanism.",
+        "supported": true,
+        "reason": "The context explains that FastAPI saves the returned value in a cache and reuses it for other dependants, thereby avoiding recomputation."
+      }
+    ]
+  },
+  {
+    "question": "how do I return a different HTTP status code depending on what happened inside my function",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.69745596848969,
+    "context_precision": 0.8333333332916666,
+    "faithfulness_verdicts": [
+      {
+        "statement": "A `Response` parameter should be declared in the path\u2011operation function or in a dependency, and its `status_code` attribute should be set to the desired code.",
+        "supported": true,
+        "reason": "The context explicitly states that a `Response` parameter can be declared in the path operation function or in a dependency, and that you can set its `status_code` attribute to the desired code."
+      },
+      {
+        "statement": "FastAPI uses the temporary response to build the final HTTP response.",
+        "supported": true,
+        "reason": "The context describes that FastAPI will use the temporary response to extract the status code (and other headers/cookies) and put them in the final response that contains the value returned by the path operation."
+      },
+      {
+        "statement": "For error cases, an `HTTPException` can be raised with the desired status code.",
+        "supported": true,
+        "reason": "The context mentions that to return HTTP responses with errors you use `HTTPException`, implying it can be raised with a desired status code."
+      }
+    ]
+  },
+  {
+    "question": "how do I let a frontend running on a different domain call my API from the browser",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.6637417802009435,
+    "context_precision": 0.9999999999,
+    "faithfulness_verdicts": [
+      {
+        "statement": "The backend must be configured to allow cross\u2011origin requests.",
+        "supported": true,
+        "reason": "The context states that the backend must have a list of \"allowed origins\" for cross\u2011origin communication to work."
+      },
+      {
+        "statement": "The browser will first send an OPTIONS request.",
+        "supported": true,
+        "reason": "The context explicitly says the browser will send an HTTP OPTIONS request to the backend."
+      },
+      {
+        "statement": "The backend must respond with the appropriate CORS headers.",
+        "supported": true,
+        "reason": "The context notes that if the backend sends the appropriate headers authorizing the communication, the browser will allow the request."
+      },
+      {
+        "statement": "The CORS headers can include `Access\u2011Control\u2011Allow-Origin: http://localhost:8080`.",
+        "supported": true,
+        "reason": "The context mentions that the allowed origins list must include `http://localhost:8080`, which is typically expressed via the `Access\u2011Control\u2011Allow\u2011Origin` header."
+      },
+      {
+        "statement": "These headers enable the frontend on a different domain to make normal requests to the API.",
+        "supported": true,
+        "reason": "The context explains that once the backend sends the appropriate headers, the browser will let the frontend JavaScript send its request to the backend."
+      }
+    ]
+  },
+  {
+    "question": "how do I group several related request headers into one reusable model",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.8028171671956178,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "A Pydantic model defines the header fields that are grouped together.",
+        "supported": true,
+        "reason": "The context explicitly states that a Pydantic model can be used to declare a group of related header parameters, indicating that the model defines the grouped header fields."
+      },
+      {
+        "statement": "A header parameter is declared in the endpoint using `Annotated[YourModel, Header()]`.",
+        "supported": true,
+        "reason": "The example in the context shows the endpoint declaration `async def read_items(headers: Annotated[CommonHeaders, Header()])`, demonstrating that header parameters are declared with `Annotated[YourModel, Header()]`."
+      },
+      {
+        "statement": "FastAPI extracts each header value from the request and populates the model, enabling reuse of the model in multiple routes or dependencies.",
+        "supported": true,
+        "reason": "The context describes that FastAPI will extract data for each field from the headers and give you the Pydantic model, and also mentions that the model can be reused in multiple places, confirming this statement."
+      }
+    ]
+  },
+  {
+    "question": "how do I group several related cookies into one reusable model",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.6619989292377153,
+    "context_precision": 0.999999999975,
+    "faithfulness_verdicts": [
+      {
+        "statement": "A Pydantic model can be used to define the related cookie fields, and the parameter can be declared with `Cookie` (e.g. `Annotated[Cookies, Cookie()]`).",
+        "supported": true,
+        "reason": "The context explicitly states that a Pydantic model can be created to declare related cookies and that the parameter can be declared with `Cookie`, as shown in the example with `Annotated[Cookies, Cookie()]`."
+      },
+      {
+        "statement": "Using the model in multiple routes allows reuse and enables application of validations or metadata once.",
+        "supported": true,
+        "reason": "The context mentions that creating a Pydantic model for cookies allows re\u2011use of the model in multiple places and also to declare validations and metadata for all the parameters at once."
+      }
+    ]
+  },
+  {
+    "question": "how do I control which fields get sent back to the client without changing what my function returns",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.7870314469496504,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "The function\u2019s return type can remain unchanged while controlling which fields reach the client by configuring the path operation decorator.",
+        "supported": true,
+        "reason": "The context explicitly states that the function can return the full model (e.g., `return user` or `return items[item_id]`) while the decorator parameters (`response_model`, `response_model_exclude`, etc.) control which fields are sent to the client."
+      },
+      {
+        "statement": "FastAPI allows control of response fields using response\u2011model parameters.",
+        "supported": true,
+        "reason": "The text repeatedly mentions parameters such as `response_model`, `response_model_exclude`, `response_model_include`, `response_model_exclude_unset`, `response_model_exclude_defaults`, and `response_model_exclude_none` that control the response fields."
+      },
+      {
+        "statement": "`response_model_include` specifies a set of field names that will be the only ones returned.",
+        "supported": true,
+        "reason": "The context describes `response_model_include` as taking a set of strings with the names of attributes to include, omitting the rest."
+      },
+      {
+        "statement": "`response_model_exclude` specifies a set of field names that will be omitted, and all other fields will be returned.",
+        "supported": true,
+        "reason": "The description of `response_model_exclude` states it takes a set of attribute names to exclude, implying the rest are returned."
+      },
+      {
+        "statement": "`response_model_exclude_unset` ensures that only fields explicitly set in the returned data are sent when set to True.",
+        "supported": true,
+        "reason": "The context explains that `response_model_exclude_unset=True` causes only values that are explicitly set to be included in the response."
+      },
+      {
+        "statement": "`response_model_exclude_defaults` and `response_model_exclude_none` filter out default or None values from the response.",
+        "supported": true,
+        "reason": "The text lists these two parameters and notes they filter out default and None values respectively."
+      },
+      {
+        "statement": "Applying these parameters in the `@app.get`, `@app.post`, etc. decorators trims the outgoing JSON without altering the function\u2019s return type or the underlying Pydantic model.",
+        "supported": true,
+        "reason": "The context explicitly states that using these parameters trims the JSON output while the function\u2019s return type and the Pydantic model remain unchanged."
+      },
+      {
+        "statement": "In the example, the `tax` field is excluded from the response while the function still returns the full `Item` instance.",
+        "supported": true,
+        "reason": "The example shows `response_model_exclude={\"tax\"}` and the returned `Item` instance still contains the `tax` field internally, but it is omitted from the response."
+      }
+    ]
+  },
+  {
+    "question": "how do I keep my API working correctly when it's served behind a reverse proxy under a path prefix",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.8032186376707577,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "To keep a FastAPI application functioning correctly behind a reverse\u2011proxy that adds a path prefix, it is necessary to inform FastAPI that the application is being served under that prefix.",
+        "supported": true,
+        "reason": "The context explains that when a proxy adds a path prefix, FastAPI must be informed of the prefix via the `root_path` setting so that routing and the OpenAPI schema remain correct."
+      },
+      {
+        "statement": "This is achieved by setting the ASGI `root_path` to the prefix that the proxy strips, for example `--root-path /api/v1`.",
+        "supported": true,
+        "reason": "The documentation explicitly states that the `--root-path` command line option (e.g., `--root-path /api/v1`) is used to provide the stripped path prefix to FastAPI."
+      },
+      {
+        "statement": "Using `fastapi run`, the application can be executed with:",
+        "supported": true,
+        "reason": "The context shows a command line example using `uv run fastapi run main.py ...`, confirming that `fastapi run` can be used to start the application with the appropriate options."
+      },
+      {
+        "statement": "FastAPI will adjust internal routing and the generated OpenAPI schema so that documentation and all endpoints become available under the prefixed path (`/api/v1/...`).",
+        "supported": true,
+        "reason": "The text notes that FastAPI internally uses the `root_path` smartly, causing the frontend and OpenAPI schema to be served under the prefixed path, matching the statement."
+      },
+      {
+        "statement": "Additionally, the OpenAPI `servers` section should include the prefix URL (`/api/v1`) so that browser\u2011based documentation knows where to fetch the schema.",
+        "supported": true,
+        "reason": "An example OpenAPI JSON in the context shows a `servers` entry with `url: \"/api/v1\"`, indicating that the prefix should be listed for the documentation to locate the schema."
+      }
+    ]
+  },
+  {
+    "question": "how do I swap in a fake version of a dependency only during my tests",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.8050903700316071,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "FastAPI allows swapping a fake version of a dependency during tests by using the `app.dependency_overrides` dictionary.",
+        "supported": true,
+        "reason": "The context explicitly states that FastAPI provides an `app.dependency_overrides` attribute, a dictionary, which can be used to override dependencies during testing."
+      },
+      {
+        "statement": "During a test, set the key in `app.dependency_overrides` to the original dependency function and set the value to the fake or mock function to be used.",
+        "supported": true,
+        "reason": "The context describes that to override a dependency, you put the original dependency function as the key and the override function as the value in `app.dependency_overrides`."
+      },
+      {
+        "statement": "FastAPI calls the override function instead of the original dependency function.",
+        "supported": true,
+        "reason": "The text states that FastAPI will call the override instead of the original dependency when an override is present."
+      },
+      {
+        "statement": "After a test finishes, reset overrides by assigning an empty dictionary to `app.dependency_overrides` or by removing the specific key.",
+        "supported": true,
+        "reason": "The context mentions that overrides can be reset by setting `app.dependency_overrides = {}` and also implies removing specific keys."
+      },
+      {
+        "statement": "Providing a custom dependency only for the duration of a test is enabled by this approach.",
+        "supported": true,
+        "reason": "The text explains that you can set an override at the beginning of a test and reset it at the end, allowing a custom dependency only for that test."
+      }
+    ]
+  },
+  {
+    "question": "how do I push live text updates to the browser without the client needing to poll",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.9444821820210648,
+    "context_precision": 0.49999999995,
+    "faithfulness_verdicts": [
+      {
+        "statement": "The system can push live text updates to the browser without polling by using a server\u2011side push technology such as WebSockets (see passages 1, 3, 4, 5) or Server\u2011Sent Events (SSE) (see passage 2).",
+        "supported": true,
+        "reason": "The context provides code examples and explanations for both WebSockets and Server\u2011Sent Events, showing how they enable real\u2011time, push\u2011style communication from server to browser without polling."
+      },
+      {
+        "statement": "Both technologies allow the server to send data to the client over a single open connection that the browser receives instantly.",
+        "supported": true,
+        "reason": "Both WebSockets and SSE are described as maintaining a persistent connection that delivers messages to the browser immediately, matching the statement."
+      }
+    ]
+  },
+  {
+    "question": "OAuth2PasswordRequestForm",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.6780151391945407,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "\"OAuth2PasswordRequestForm\" is a FastAPI dependency class.",
+        "supported": true,
+        "reason": "The context explicitly states that `OAuth2PasswordRequestForm` is a class dependency used in FastAPI."
+      },
+      {
+        "statement": "\"OAuth2PasswordRequestForm\" defines a form body.",
+        "supported": true,
+        "reason": "The description says it declares a form body with several fields."
+      },
+      {
+        "statement": "The form body contains fields required for the OAuth2 password grant.",
+        "supported": true,
+        "reason": "The form body includes the required fields `username` and `password` for the password grant, satisfying the requirement."
+      },
+      {
+        "statement": "One of the required fields is a username.",
+        "supported": true,
+        "reason": "The context lists `username` as a field in the form body."
+      },
+      {
+        "statement": "Another required field is a password.",
+        "supported": true,
+        "reason": "The context lists `password` as a field in the form body."
+      },
+      {
+        "statement": "An optional field is a scope string or a scopes list.",
+        "supported": true,
+        "reason": "The context mentions an optional `scope` string and a `scopes` list."
+      },
+      {
+        "statement": "An optional field is grant_type.",
+        "supported": true,
+        "reason": "The context states that `grant_type` is optional in `OAuth2PasswordRequestForm`."
+      },
+      {
+        "statement": "Optional fields include client_id and client_secret values.",
+        "supported": true,
+        "reason": "The context lists `client_id` and `client_secret` as optional fields."
+      }
+    ]
+  },
+  {
+    "question": "GZipMiddleware",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.7125581035696761,
+    "context_precision": 0.9999999999,
+    "faithfulness_verdicts": [
+      {
+        "statement": "GZipMiddleware is a FastAPI middleware that compresses HTTP responses using gzip when the client\\'s Accept-Encoding header includes gzip.",
+        "supported": true,
+        "reason": "The context explicitly states that GZipMiddleware handles GZip responses for any request that includes \"gzip\" in the Accept-Encoding header."
+      },
+      {
+        "statement": "GZipMiddleware supports both standard and streaming responses.",
+        "supported": true,
+        "reason": "The context notes that the middleware will handle both standard and streaming responses."
+      },
+      {
+        "statement": "GZipMiddleware can be configured with minimum_size (default 500 bytes) and compresslevel (default 9).",
+        "supported": true,
+        "reason": "The context lists the supported arguments, stating that minimum_size defaults to 500 and compresslevel defaults to 9."
+      },
+      {
+        "statement": "GZipMiddleware configuration controls when and how aggressively compression is applied.",
+        "supported": true,
+        "reason": "The configuration options described (minimum_size for when to compress and compresslevel for compression aggressiveness) directly control the timing and intensity of compression."
+      }
+    ]
+  },
+  {
+    "question": "HTTP_418_IM_A_TEAPOT",
+    "status": "skipped"
+  },
+  {
+    "question": "UploadFile",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.622228797256934,
+    "context_precision": 0.6791666666496875,
+    "faithfulness_verdicts": [
+      {
+        "statement": "`UploadFile` is a type used in FastAPI to receive files sent as form data in a request.",
+        "supported": true,
+        "reason": "The context explicitly states that `UploadFile` is used to declare files to be uploaded in the request, sent as form data."
+      },
+      {
+        "statement": "`UploadFile` can be imported directly from `fastapi` (e.g., `from fastapi import UploadFile`).",
+        "supported": true,
+        "reason": "The context provides the code snippet `from fastapi import UploadFile`, confirming that it can be imported directly from the `fastapi` package."
+      },
+      {
+        "statement": "`UploadFile` object provides members such as `file`, `filename`, `size`, `headers`, `content_type`, and methods like `read()`, `write()`, `seek()`, and `close()`.",
+        "supported": true,
+        "reason": "The context lists these members and methods under the `UploadFile` class description, indicating they are available on the object."
+      }
+    ]
+  },
+  {
+    "question": "BackgroundTasks",
+    "status": "scored",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.6727351079782863,
+    "context_precision": 0.99999999998,
+    "faithfulness_verdicts": [
+      {
+        "statement": "BackgroundTasks is a FastAPI-provided class imported from starlette.background that allows the user to schedule functions to run after a response is sent.",
+        "supported": true,
+        "reason": "The context explicitly states that the class `BackgroundTasks` comes directly from `starlette.background` and is imported into FastAPI, and that it is used to schedule functions to run in the background after a response is sent."
+      },
+      {
+        "statement": "The user declares a parameter of type BackgroundTasks in a path\u2011operation function, and then uses the add_task() method of the parameter to register a callable with the parameter's positional and keyword arguments that FastAPI will execute asynchronously in the background.",
+        "supported": true,
+        "reason": "The context provides an example where a path operation function declares a `background_tasks: BackgroundTasks` parameter and calls `background_tasks.add_task(write_notification, email, message=\"some notification\")`, demonstrating that the callable is registered with positional and keyword arguments and executed asynchronously in the background."
+      }
+    ]
+  },
+  {
+    "question": "jsonable_encoder",
+    "status": "scored",
+    "faithfulness": 0.8333333333333334,
+    "answer_relevancy": 0.7730040772180601,
+    "context_precision": 0.6791666666496875,
+    "faithfulness_verdicts": [
+      {
+        "statement": "jsonable_encoder is a FastAPI utility function.",
+        "supported": true,
+        "reason": "The context explicitly states that `jsonable_encoder` is a function provided by FastAPI."
+      },
+      {
+        "statement": "jsonable_encoder takes an object such as a Pydantic model or a datetime.",
+        "supported": true,
+        "reason": "The context describes that `jsonable_encoder` receives an object like a Pydantic model and also mentions converting a `datetime` object."
+      },
+      {
+        "statement": "jsonable_encoder returns a JSON\u2011compatible Python data structure such as a dict or list.",
+        "supported": true,
+        "reason": "The context says it returns a Python standard data structure (e.g., a `dict`) with values that are JSON\u2011compatible."
+      },
+      {
+        "statement": "jsonable_encoder converts non\u2011JSON types like datetime or UUID to strings.",
+        "supported": false,
+        "reason": "The context mentions conversion of `datetime` to a string, but does not mention UUID conversion, so the statement about UUID cannot be directly inferred."
+      },
+      {
+        "statement": "jsonable_encoder does not produce a JSON string.",
+        "supported": true,
+        "reason": "The context explicitly states that it does not return a large string containing JSON data, but rather a Python data structure."
+      },
+      {
+        "statement": "jsonable_encoder returns a native Python structure that can be fed to json.dumps() or a JSONResponse.",
+        "supported": true,
+        "reason": "The context notes that the result can be encoded with `json.dumps()` and can be used as content for a `JSONResponse`."
+      }
+    ]
+  }
+]
