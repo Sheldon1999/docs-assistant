@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     llm_timeout: int = 120  # gpt-oss:20b on Ollama takes 5-17 s per answer; 10 s would time out
     # vector won on the Week 11 eval (eval/results.md); the others stay for comparison.
     retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "vector"
+    docs_dir: Path = Path(__file__).resolve().parent.parent / "corpus" / "fastapi" / "docs" / "en" / "docs"
     # An empty key would let an empty X-API-Key header through compare_digest("", "").
     api_key: str = Field(min_length=16)
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent / ".env")
@@ -23,7 +24,7 @@ settings = Settings()
 
 CORPUS_DIR = Path(__file__).resolve().parent.parent / "corpus" / "fastapi"
 DOCS_EN_DIR = CORPUS_DIR / "docs" / "en"
-DOCS_DIR = DOCS_EN_DIR / "docs"
+DOCS_DIR = settings.docs_dir
 
 EXCLUDED_DOCS = [
     "release-notes.md",

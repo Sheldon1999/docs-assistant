@@ -7,7 +7,7 @@ from openai import OpenAI
 from sqlalchemy import Connection, text
 
 from app.chunking import PIPELINE_VERSION, chunk, clean, extract_title
-from app.config import DOCS_DIR, EXCLUDED_DOCS, settings
+from app.config import EXCLUDED_DOCS, settings
 from app.database import SessionLocal, engine
 from app.models import Chunk, Document
 
@@ -99,8 +99,8 @@ def sync_corpus(allow_mass_delete: bool = False) -> SyncStats:
     seen_paths = []
     db = SessionLocal()
     try:
-        for path in sorted(DOCS_DIR.rglob("*.md")):
-            rel = path.relative_to(DOCS_DIR).as_posix()
+        for path in sorted(settings.docs_dir.rglob("*.md")):
+            rel = path.relative_to(settings.docs_dir).as_posix()
             if rel in EXCLUDED_DOCS:
                 continue
             seen += 1
@@ -122,7 +122,7 @@ def sync_corpus(allow_mass_delete: bool = False) -> SyncStats:
         stale = db.query(Document).filter(~Document.path.in_(seen_paths))
         to_remove, total = stale.count(), db.query(Document).count()
         if to_remove and seen == 0:
-            raise RuntimeError(f"found 0 documents in {DOCS_DIR}: refusing to delete all {total} indexed documents")
+            raise RuntimeError(f"found 0 documents in {settings.docs_dir}: refusing to delete all {total} indexed documents")
         if to_remove > max(5, MAX_REMOVE_FRACTION * total) and not allow_mass_delete:
             raise RuntimeError(
                 f"would remove {to_remove}/{total} documents: refusing (pass --allow-mass-delete if intended)"

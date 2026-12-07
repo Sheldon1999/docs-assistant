@@ -70,19 +70,18 @@ def keyword_search(db: Session, question: str, k: int = 20) -> list[RetrievedChu
 RRF_K = 60
 CANDIDATE_POOL = 20
 
-def hybrid_search(db: Session, question: str, k: int = 5, vector_results: list[RetrievedChunk] | None = None) -> list[RetrievedChunk]:
-    if vector_results is None:
-        vector_results = vector_search(db, question, k=CANDIDATE_POOL)
-    keyword_results = keyword_search(db, question, k=CANDIDATE_POOL)
-
+def rrf_fuse(*ranked_lists: list[RetrievedChunk], k: int = RRF_K) -> list[RetrievedChunk]:
+    """Reciprocal Rank Fusion: merge any number of independently-ranked result
+    lists into one, ranked by sum of 1/(k + rank) across the lists a chunk
+    appears in. Pure function, no DB access, so it's testable on its own."""
     scores: dict[int, float] = {}
     chunks: dict[int, RetrievedChunk] = {}
-    for results in (vector_results, keyword_results):
+    for results in ranked_lists:
         for rank, r in enumerate(results, start=1):
-            scores[r.chunk_id] = scores.get(r.chunk_id, 0.0) + 1 / (RRF_K + rank)
+            scores[r.chunk_id] = scores.get(r.chunk_id, 0.0) + 1 / (k + rank)
             chunks[r.chunk_id] = r
 
-    ranked_ids = sorted(scores, key=lambda cid: scores[cid], reverse=True)[:k]
+    ranked_ids = sorted(scores, key=lambda cid: scores[cid], reverse=True)
     return [
         RetrievedChunk(
             chunk_id=cid, path=chunks[cid].path, title=chunks[cid].title,
@@ -90,6 +89,12 @@ def hybrid_search(db: Session, question: str, k: int = 5, vector_results: list[R
         )
         for cid in ranked_ids
     ]
+
+def hybrid_search(db: Session, question: str, k: int = 5, vector_results: list[RetrievedChunk] | None = None) -> list[RetrievedChunk]:
+    if vector_results is None:
+        vector_results = vector_search(db, question, k=CANDIDATE_POOL)
+    keyword_results = keyword_search(db, question, k=CANDIDATE_POOL)
+    return rrf_fuse(vector_results, keyword_results, k=RRF_K)[:k]
 
 @functools.lru_cache(maxsize=1)
 def _reranker():
