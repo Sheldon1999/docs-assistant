@@ -1,9 +1,10 @@
 # Docs Assistant
 
-Ask questions about a set of documents and get answers written **only** from
-those documents, with links to the exact page and section each answer came
-from. When the documents don't contain the answer, it says so instead of
-guessing.
+Ask questions about a set of documents and get answers written from those
+documents, with links to the exact page and section each answer came from.
+When the documents don't contain the answer, it says so instead of guessing.
+How closely answers stick to the retrieved text is measured, not assumed
+(see *Answer quality* below).
 
 The demo corpus is the official [FastAPI documentation](https://fastapi.tiangolo.com/)
 (146 pages). Everything runs locally with open-weight models via
@@ -28,6 +29,20 @@ through the real `POST /ask` endpoint (`scripts/eval_ask.py`). Apple M4,
 The one real question not answered was declined because search didn't
 return the page that answers it — declining was the correct outcome for that
 search. Details, including every miss: [`eval/results.md`](eval/results.md).
+
+**Answer quality** ([Ragas](https://docs.ragas.io), local `gpt-oss:20b` as the
+judge, 14 answered questions scored twice):
+
+| Metric | Score | Run-to-run difference |
+|---|---|---|
+| Faithfulness (claims supported by the retrieved passages) | 0.87 | 0.003 |
+| Answer relevancy | 0.72 | < 0.001 |
+| Context precision (useful passages ranked first) | 0.88 | 0.001 |
+
+11 of 14 answers were fully supported. The other 3 added true but
+unretrieved details from the model's general knowledge (e.g. naming
+`CORSMiddleware` when the retrieved CORS passages didn't show it). The
+judge's verdicts on all 3 were checked by hand against the passages.
 
 **Search mode.** Hybrid search (Postgres full-text + vector, merged with
 reciprocal rank fusion) and a cross-encoder reranker are built in
