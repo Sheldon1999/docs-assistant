@@ -1,5 +1,7 @@
 # Docs Assistant
 
+[![ci](https://github.com/Sheldon1999/docs-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Sheldon1999/docs-assistant/actions/workflows/ci.yml)
+
 Ask questions about a set of documents and get answers written from those
 documents, with links to the exact page and section each answer came from.
 When the documents don't contain the answer, it says so instead of guessing.
@@ -9,6 +11,7 @@ How closely answers stick to the retrieved text is measured, not assumed
 The demo corpus is the official [FastAPI documentation](https://fastapi.tiangolo.com/)
 (146 pages). Everything runs locally with open-weight models via
 [Ollama](https://ollama.com): **your documents never leave your server.**
+Tested on every push against real Postgres + embeddings, no mocks (`.github/workflows/ci.yml`).
 
 ## Results
 
@@ -31,18 +34,19 @@ return the page that answers it — declining was the correct outcome for that
 search. Details, including every miss: [`eval/results.md`](eval/results.md).
 
 **Answer quality** ([Ragas](https://docs.ragas.io), local `gpt-oss:20b` as the
-judge, 14 answered questions scored twice):
+judge, 16 answered questions). A system-prompt instruction added to forbid
+filling retrieval gaps with outside knowledge raised faithfulness from 0.87
+to 0.99 with no drop in the other two metrics — full before/after
+comparison and the three invented details it fixed: [`eval/results.md`](eval/results.md).
 
-| Metric | Score | Run-to-run difference |
-|---|---|---|
-| Faithfulness (claims supported by the retrieved passages) | 0.87 | 0.003 |
-| Answer relevancy | 0.72 | < 0.001 |
-| Context precision (useful passages ranked first) | 0.88 | 0.001 |
+| Metric | Score |
+|---|---|
+| Faithfulness (claims supported by the retrieved passages) | 0.99 |
+| Answer relevancy | 0.73 |
+| Context precision (useful passages ranked first) | 0.88 |
 
-11 of 14 answers were fully supported. The other 3 added true but
-unretrieved details from the model's general knowledge (e.g. naming
-`CORSMiddleware` when the retrieved CORS passages didn't show it). The
-judge's verdicts on all 3 were checked by hand against the passages.
+15 of 16 answers were fully supported; the judge's verdicts were checked by
+hand against the passages.
 
 **Search mode.** Hybrid search (Postgres full-text + vector, merged with
 reciprocal rank fusion) and a cross-encoder reranker are built in
