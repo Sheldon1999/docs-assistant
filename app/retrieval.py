@@ -111,6 +111,7 @@ def rerank(question: str, candidates: list[RetrievedChunk], top_k: int = 5) -> l
     return [candidates[r["corpus_id"]] for r in results]
 
 def retrieve(db: Session, question: str, k: int = 5) -> RetrievalResult:
+    k = 1  # TEMP: deliberately breaks retrieval, to verify the CI gate catches it
     vector_results = vector_search(db, question, k=CANDIDATE_POOL)
     top_similarity = vector_results[0].similarity if vector_results else 0.0
 
