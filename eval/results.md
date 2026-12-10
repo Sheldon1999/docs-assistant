@@ -354,16 +354,39 @@ app/ask_langchain.py (BaseRetriever + ChatPromptTemplate + with_structured_outpu
 | Faithfulness (vs v2_judge16k, 15 shared) | 0.950 | 0.965 (+0.015) |
 | Answer relevancy | 0.725 | 0.759 (+0.033) |
 | Context precision | 0.853 | 0.848 (-0.006) |
-| Latency | 10.5 s/answer | 12.7 s/answer |
-| Lines of code | 39 | 149 |
+| Latency, user's run | 10.5 s/answer | 12.7 s/answer |
+| Latency, review re-run (3 questions interleaved after a warm-up) | median 9.9 s (4.6-12.5) | median 13.2 s (10.7-17.3) |
+| Code lines (no blanks/comments), whole path | 54 (`ask_service` 30 + `answer_question` 19 + client 5) | 79 as written (84 incl. 5 stray imports); 101 after adding the retry + 502 Instructor gives native for free |
 
-All three quality metrics stayed within the established noise floor in both
-directions; the one answered/declined swap (`BackgroundTasks` ↔
-`HTTP_418_IM_A_TEAPOT`) is the same kind of model nondeterminism seen between
-repeated native runs earlier, not attributable to LangChain — both paths feed
-the model identical retrieved passages.
+*Review corrections (2026-12-10):* the first table said "39 vs 149" lines —
+149 counted 50 trailing blank lines and stray imports, 39 left out native's
+`answer_question`. It also said the metric differences were "within the
+noise floor": the measured floor is 0.003 (4k judge; not re-measured for the
+16k judge), so LangChain's +0.015 faithfulness and +0.033 relevancy are
+**above** it — LangChain scored slightly higher. Latency ranges overlap with
+3 samples each; the direction (LangChain slower) held, the size didn't.
 
-**Ship native.** Equivalent answer quality, 21% faster, 3.8x less code. LangChain's
-retriever/chain abstractions earn their cost when swapping providers often or
-chaining multiple steps — this is one retrieval call and one structured-output
-call either way, so the extra layer doesn't pay for itself here.
+**The likely cause of both differences isn't LangChain:** native asks for
+structured output with Instructor's JSON mode; `with_structured_output`
+defaults to `method="json_schema"` (constrained decoding) — checked. A fair
+next test: Instructor `Mode.JSON_SCHEMA` on the native side.
+
+**Break it (review, stand-in model that cites passage 9 of 5):**
+
+| | Model calls | Result |
+|---|---|---|
+| native (Instructor) | 3 — retries, sending the validation error back | 502 "The model could not produce a valid result" |
+| LangChain as written | 1 — no retry | **500**: a raw `pydantic.ValidationError` nobody mapped |
+| LangChain fixed (`.with_retry` on `ValidationError`/`OutputParserException` + 502) | 3 — retries the same prompt, no error feedback | 502 |
+
+Passages containing `{question}` / `{{ request.url }}`: safe as a template
+*value* (stay literal); concatenated into the template string they fail with
+`KeyError: missing variables`, and a passage's `{question}` would be filled
+with the user's question.
+
+**Ship native.** Answer quality slightly *below* LangChain on this run
+(likely the output method, which native can adopt), slower LangChain on 3
+samples, ~1.5-1.9× more code for LangChain, and Instructor's retry-with-
+feedback is free where LangChain needed it added. LangChain earns its cost
+when swapping providers or chaining many steps; this is one retrieval and one
+structured-output call.
