@@ -37,3 +37,12 @@ def ask_question(db: Session, question: str) -> AskResult:
 
     response = AskResponse(found=True, answer=result.answer, citations=result.citations, top_score=top_score)
     return AskResult(response=response, passages=retrieval.chunks)
+
+def selected_ask_question():
+    """The /ask implementation chosen by ASK_IMPL. LangChain is imported only
+    when selected: imported eagerly by the router, it (plus a stray sklearn
+    import) loaded in every process, native mode included."""
+    if settings.ask_impl == "langchain":
+        from app.ask_langchain import ask_question as langchain_ask_question
+        return langchain_ask_question
+    return ask_question

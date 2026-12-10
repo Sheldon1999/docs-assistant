@@ -2,9 +2,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
-from app.ask_service import AskResponse, ask_question as ask_question_native
-from app.ask_langchain import ask_question as ask_question_langchain
-from app.config import settings
+from app.ask_service import AskResponse, selected_ask_question
 from app.auth import require_api_key
 from app.database import get_db
 
@@ -22,5 +20,4 @@ class AskRequest(BaseModel):
 
 @router.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest, db: Session = Depends(get_db)):
-    impl = ask_question_langchain if settings.ask_impl == "langchain" else ask_question_native
-    return impl(db, request.question).response
+    return selected_ask_question()(db, request.question).response
