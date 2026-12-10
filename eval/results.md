@@ -340,3 +340,30 @@ the measured numbers exactly, no margin added, none needed yet). If a future
 corpus change ever makes CI and Mac disagree, that's the first place to
 look, and the thresholds should move only with a recorded reason, not by
 default.
+
+## LangChain vs native /ask (2026-12-10)
+
+Same retrieve(), same SYSTEM_PROMPT/schema (app/answer.py, reused not duplicated),
+only the LLM-invocation path differs: app/ask_service.py (native, instructor) vs
+app/ask_langchain.py (BaseRetriever + ChatPromptTemplate + with_structured_output).
+
+| Metric | Native | LangChain |
+|---|---|---|
+| Real answered / citing expected page | 17/18 / 17/18 | 17/18 / 17/18 |
+| Off-topic leaks | 0/12 | 0/12 |
+| Faithfulness (vs v2_judge16k, 15 shared) | 0.950 | 0.965 (+0.015) |
+| Answer relevancy | 0.725 | 0.759 (+0.033) |
+| Context precision | 0.853 | 0.848 (-0.006) |
+| Latency | 10.5 s/answer | 12.7 s/answer |
+| Lines of code | 39 | 149 |
+
+All three quality metrics stayed within the established noise floor in both
+directions; the one answered/declined swap (`BackgroundTasks` ↔
+`HTTP_418_IM_A_TEAPOT`) is the same kind of model nondeterminism seen between
+repeated native runs earlier, not attributable to LangChain — both paths feed
+the model identical retrieved passages.
+
+**Ship native.** Equivalent answer quality, 21% faster, 3.8x less code. LangChain's
+retriever/chain abstractions earn their cost when swapping providers often or
+chaining multiple steps — this is one retrieval call and one structured-output
+call either way, so the extra layer doesn't pay for itself here.

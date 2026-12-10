@@ -23,6 +23,7 @@ anyio==4.16.0
     #   fastapi
     #   httpx
     #   httpx2
+    #   langsmith
     #   openai
     #   starlette
     #   watchfiles
@@ -32,6 +33,8 @@ certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
+    #   langchain-core
+    #   langchain-openai
     #   requests
 charset-normalizer==3.5.3
     # via requests
@@ -42,6 +45,8 @@ click==8.5.1
     #   uvicorn
 cloudpickle==3.1.3
     # via joblib
+distro==1.9.0
+    # via langsmith
 docstring-parser==0.18.0
     # via instructor
 fastapi==0.165.0
@@ -72,10 +77,14 @@ httpcore2==2.16.2
 httptools==0.9.0
     # via uvicorn
 httpx==0.29.0
-    # via instructor
+    # via
+    #   instructor
+    #   langchain-core
+    #   langgraph-sdk
 httpx2==2.16.2
     # via
     #   huggingface-hub
+    #   langsmith
     #   openai
 huggingface-hub==2.5.0
     # via
@@ -105,8 +114,42 @@ jiter==0.18.0
     #   openai
 joblib==1.6.0
     # via scikit-learn
+jsonpatch==1.48
+    # via langchain-core
+jsonpointer==3.12
+    # via
+    #   jsonpatch
+    #   langchain-core
 kernels==0.19.1
     # via transformers
+langchain==1.5.3
+    # via -r requirements.in
+langchain-core==1.9.3
+    # via
+    #   langchain
+    #   langchain-openai
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+langchain-openai==1.8.8
+    # via -r requirements.in
+langchain-protocol==0.0.22
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+langgraph==1.3.1
+    # via langchain
+langgraph-checkpoint==4.3.2
+    # via
+    #   langgraph
+    #   langgraph-prebuilt
+langgraph-prebuilt==1.1.3
+    # via langgraph
+langgraph-sdk==0.4.15
+    # via langgraph
+langsmith==0.16.10
+    # via langchain-core
 mako==1.4.3
     # via alembic
 markdown-it-py==4.3.0
@@ -137,12 +180,21 @@ openai==3.60.0
     # via
     #   -r requirements.in
     #   instructor
+    #   langchain-openai
 opentelemetry-api==1.45.3
     # via fastapi
+orjson==3.13.0
+    # via
+    #   langgraph-sdk
+    #   langsmith
+ormsgpack==1.13.1
+    # via langgraph-checkpoint
 packaging==26.4
     # via
     #   huggingface-hub
     #   kernels
+    #   langchain-core
+    #   langsmith
     #   pytest
     #   transformers
 pgvector==0.5.1
@@ -161,6 +213,10 @@ pydantic==2.14.4
     # via
     #   fastapi
     #   instructor
+    #   langchain
+    #   langchain-core
+    #   langgraph
+    #   langsmith
     #   openai
     #   pydantic-settings
     #   typer
@@ -184,14 +240,22 @@ pyyaml==6.0.4
     # via
     #   huggingface-hub
     #   kernels
+    #   langchain-core
     #   transformers
     #   uvicorn
 regex==2026.11.30
     # via
     #   instructor
+    #   tiktoken
     #   transformers
 requests==2.34.2
-    # via instructor
+    # via
+    #   instructor
+    #   langsmith
+    #   requests-toolbelt
+    #   tiktoken
+requests-toolbelt==1.0.0
+    # via langsmith
 rich==15.0.0
     # via
     #   instructor
@@ -209,7 +273,9 @@ sentence-transformers==6.3.0
 shellingham==1.5.4
     # via typer
 sniffio==1.3.1
-    # via openai
+    # via
+    #   langsmith
+    #   openai
 sqlalchemy==2.1.9
     # via
     #   -r requirements.in
@@ -219,9 +285,13 @@ starlette==1.10.0
 sympy==1.14.0
     # via torch
 tenacity==9.2.1
-    # via instructor
+    # via
+    #   instructor
+    #   langchain-core
 threadpoolctl==3.8.0
     # via scikit-learn
+tiktoken==0.14.0
+    # via langchain-openai
 tokenizers==0.23.3
     # via
     #   sentence-transformers
@@ -255,6 +325,9 @@ typing-extensions==4.16.0
     #   fastapi
     #   httpx2
     #   huggingface-hub
+    #   langchain-core
+    #   langchain-protocol
+    #   langsmith
     #   openai
     #   opentelemetry-api
     #   psycopg
@@ -275,6 +348,10 @@ urllib3==2.8.0
     # via
     #   instructor
     #   requests
+uuid-utils==0.20.0
+    # via
+    #   langchain-core
+    #   langsmith
 uvicorn[standard]==0.55.0
     # via -r requirements.in
 uvloop==0.23.0
@@ -282,9 +359,18 @@ uvloop==0.23.0
 watchfiles==1.3.0
     # via uvicorn
 websockets==17.4
-    # via uvicorn
+    # via
+    #   langgraph-sdk
+    #   langsmith
+    #   uvicorn
+xxhash==4.1.0
+    # via
+    #   langgraph
+    #   langsmith
 yarl==1.25.1
     # via aiohttp
+zstandard==0.26.0
+    # via langsmith
 
 # The following packages are considered to be unsafe in a requirements file:
 # setuptools

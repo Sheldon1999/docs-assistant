@@ -2,7 +2,9 @@ import argparse
 import json
 from pathlib import Path
 
-from app.ask_service import ask_question
+from app.ask_service import ask_question as ask_question_native
+from app.ask_langchain import ask_question as ask_question_langchain
+from app.config import settings
 from app.database import SessionLocal
 from app.retrieval import RetrievedChunk
 
@@ -22,7 +24,8 @@ def main():
     entries = []
     try:
         for q in questions:
-            result = ask_question(db, q["question"])
+            impl = ask_question_langchain if settings.ask_impl == "langchain" else ask_question_native
+            result = impl(db, q["question"])
             entries.append({
                 "question": q["question"],
                 "found": result.response.found,

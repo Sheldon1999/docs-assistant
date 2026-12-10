@@ -9,3 +9,5 @@ instructor>=1.17
 fastapi
 uvicorn[standard]
 sentence-transformers
+langchain
+langchain-openai
