@@ -2,7 +2,7 @@ import functools
 
 from dataclasses import dataclass
 
-from openai import OpenAI
+from langfuse.openai import OpenAI
 from sqlalchemy.orm import Session
 
 from app.config import settings

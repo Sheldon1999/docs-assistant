@@ -11,3 +11,4 @@ uvicorn[standard]
 sentence-transformers
 langchain
 langchain-openai
+langfuse

@@ -13,7 +13,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
-
+from langfuse.langchain import CallbackHandler
 from app.answer import SYSTEM_PROMPT, Citation, _bound_response_model, doc_url
 from app.ask_service import AskResponse, AskResult
 from app.config import settings
@@ -21,7 +21,7 @@ from app.llm_errors import upstream_errors
 from app.retrieval import RetrievedChunk, retrieve
 
 logger = logging.getLogger(__name__)
-
+_langfuse_handler = CallbackHandler()
 # with_structured_output raises these when the model's output fails the schema
 # (e.g. citing passage 9 of 5). Instructor retries those itself, feeding the
 # error back to the model; LangChain doesn't — without this, one bad output
@@ -106,7 +106,10 @@ def ask_question(db: Session, question: str) -> AskResult:
     )
     try:
         with upstream_errors():
-            result = chain.invoke({"question": question, "passages": _format_docs(docs)})
+            result = chain.invoke(
+                {"question": question, "passages": _format_docs(docs)},
+                config={"callbacks": [_langfuse_handler]}
+            )
     except INVALID_OUTPUT as e:
         logger.warning("LLM output invalid after %d attempts: %s", MAX_ATTEMPTS, e)
         raise HTTPException(

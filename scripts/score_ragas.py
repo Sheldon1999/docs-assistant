@@ -14,10 +14,11 @@ from pathlib import Path
 
 import httpx
 import openai
-from openai import AsyncOpenAI
+from langfuse.openai import AsyncOpenAI
 from ragas.embeddings import embedding_factory
 from ragas.llms import llm_factory
 from ragas.metrics.collections import AnswerRelevancy, ContextPrecision, Faithfulness
+from langfuse import get_client
 
 from app.config import settings
 
@@ -90,65 +91,66 @@ async def main() -> int:
     args = parser.parse_args()
     output_path = EVAL_DIR / f"ragas_{args.run}.json"
 
-    llm_client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
-    await check_judge_exists(llm_client)
-    llm = llm_factory(JUDGE_MODEL, client=llm_client, max_tokens=4000, reasoning_effort="low")
-    emb_client = AsyncOpenAI(base_url=settings.embedding_base_url, api_key="ollama")
-    emb = embedding_factory("openai", model=settings.embedding_model, client=emb_client)
+    try:
+        llm_client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
+        await check_judge_exists(llm_client)
+        llm = llm_factory(JUDGE_MODEL, client=llm_client, max_tokens=4000, reasoning_effort="low")
+        emb_client = AsyncOpenAI(base_url=settings.embedding_base_url, api_key="ollama")
+        emb = embedding_factory("openai", model=settings.embedding_model, client=emb_client)
 
-    faithfulness = ExplainedFaithfulness(llm=llm)
-    answer_relevancy = AnswerRelevancy(llm=llm, embeddings=emb)
-    context_precision = ContextPrecision(llm=llm)
+        faithfulness = ExplainedFaithfulness(llm=llm)
+        answer_relevancy = AnswerRelevancy(llm=llm, embeddings=emb)
+        context_precision = ContextPrecision(llm=llm)
 
-    answers = json.loads(args.answers.read_text())
-    references = {q["question"]: q["reference"] for q in json.loads(QUESTIONS_PATH.read_text())}
+        answers = json.loads(args.answers.read_text())
+        references = {q["question"]: q["reference"] for q in json.loads(QUESTIONS_PATH.read_text())}
 
-    results: list[dict] = []
-    for a in answers:
-        question = a["question"]
-        if not a["found"]:
-            # Nothing to judge: a declined question is not a 0.
-            print(f"skipped (declined): {question!r}")
-            results.append({"question": question, "status": "skipped"})
-            output_path.write_text(json.dumps(results, indent=2))
-            continue
-
-        try:
-            faithfulness.last_verdicts = []  # stays empty if Ragas extracts no statements
-            f = await faithfulness.ascore(user_input=question, response=a["answer"], retrieved_contexts=a["passages"])
-            verdicts = faithfulness.last_verdicts
-            r = await answer_relevancy.ascore(user_input=question, response=a["answer"])
-            p = await context_precision.ascore(
-                user_input=question, reference=references[question], retrieved_contexts=a["passages"],
-            )
-        except Exception as e:
-            if _judge_unreachable(e):
+        results: list[dict] = []
+        for a in answers:
+            question = a["question"]
+            if not a["found"]:
+                print(f"skipped (declined): {question!r}")
+                results.append({"question": question, "status": "skipped"})
                 output_path.write_text(json.dumps(results, indent=2))
-                print(f"\nERROR: judge unreachable at {settings.llm_base_url} ({type(e).__name__}).")
-                print(f"Stopped at {question!r}; {len(results)} results so far saved to {output_path}.")
-                return 1
-            print(f"error: {question!r}: {type(e).__name__}: {e}")
-            results.append({"question": question, "status": "error", "error": f"{type(e).__name__}: {e}"})
+                continue
+
+            try:
+                faithfulness.last_verdicts = []
+                f = await faithfulness.ascore(user_input=question, response=a["answer"], retrieved_contexts=a["passages"])
+                verdicts = faithfulness.last_verdicts
+                r = await answer_relevancy.ascore(user_input=question, response=a["answer"])
+                p = await context_precision.ascore(
+                    user_input=question, reference=references[question], retrieved_contexts=a["passages"],
+                )
+            except Exception as e:
+                if _judge_unreachable(e):
+                    output_path.write_text(json.dumps(results, indent=2))
+                    print(f"\nERROR: judge unreachable at {settings.llm_base_url} ({type(e).__name__}).")
+                    print(f"Stopped at {question!r}; {len(results)} results so far saved to {output_path}.")
+                    return 1
+                print(f"error: {question!r}: {type(e).__name__}: {e}")
+                results.append({"question": question, "status": "error", "error": f"{type(e).__name__}: {e}"})
+                output_path.write_text(json.dumps(results, indent=2))
+                continue
+
+            row = {
+                "question": question,
+                "status": "scored",
+                "faithfulness": _number(f.value),
+                "answer_relevancy": _number(r.value),
+                "context_precision": _number(p.value),
+                "faithfulness_verdicts": verdicts,
+            }
+            results.append(row)
             output_path.write_text(json.dumps(results, indent=2))
-            continue
+            shown = "  ".join(f"{m}={row[m]:.2f}" if row[m] is not None else f"{m}=n/a" for m in METRICS)
+            print(f"{shown}  {question[:60]!r}")
 
-        row = {
-            "question": question,
-            "status": "scored",
-            "faithfulness": _number(f.value),
-            "answer_relevancy": _number(r.value),
-            "context_precision": _number(p.value),
-            "faithfulness_verdicts": verdicts,
-        }
-        results.append(row)
-        output_path.write_text(json.dumps(results, indent=2))
-        shown = "  ".join(f"{m}={row[m]:.2f}" if row[m] is not None else f"{m}=n/a" for m in METRICS)
-        print(f"{shown}  {question[:60]!r}")
-
-    summarize(results)
-    print(f"wrote {output_path}")
-    return 0
-
+        summarize(results)
+        print(f"wrote {output_path}")
+        return 0
+    finally:
+        get_client().flush()
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(main()))
